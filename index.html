@@ -27,13 +27,17 @@ th,td{padding:6px;border-bottom:1px solid #8886;text-align:left}
 <label>Shiva<input id="shiva" type="number" min="0" step="0.01" required></label>
 <label>Babu<input id="babu" type="number" min="0" step="0.01" required></label></div>
 <button id="saveBtn">Save entry</button><button type="button" id="cancel" hidden>Cancel edit</button>
+<p id="saved" style="color:green;font-weight:bold"></p>
 </form>
 <label>Search expense<input id="search" type="search"></label>
 <p><strong id="owes"></strong></p>
 <p id="totals"></p>
 <div class="wrap"><table><thead><tr><th>Date</th><th>Expense detail</th><th>Amount</th><th>Paid by</th><th>Shiva</th><th>Babu</th><th></th></tr></thead><tbody id="rows"></tbody></table></div>
+<details><summary>More</summary>
 <button id="csv">Download CSV</button>
 <label>Restore from CSV<input id="file" type="file" accept=".csv,text/csv"></label>
+</details>
+<p id="recent" style="color:green;font-weight:bold;white-space:pre-line"></p>
 <script>
 const $ = id => document.getElementById(id);
 const KEY = "split-entries", TKEY = "split-token";
@@ -42,6 +46,8 @@ const paise = v => Math.round(Number(v) * 100);
 const show = p => (p / 100).toFixed(2);
 const uid = () => Date.now().toString(36) + Math.random().toString(36).slice(2, 8);
 const fix = d => ({ ...d, id: d.id || uid(), date: d.date || "", paidBy: d.paidBy || "Shiva" });
+let who = "";
+try { who = localStorage.getItem("split-who") || ""; } catch (e) {}
 let data = [], token = "", editing = null, last = null, busy = false;
 try { data = (JSON.parse(localStorage.getItem(KEY)) || []).map(fix); token = localStorage.getItem(TKEY) || ""; } catch (e) {}
 
@@ -61,14 +67,14 @@ async function pull() {
   return { list: JSON.parse(new TextDecoder().decode(bytes)).map(fix), sha: j.sha };
 }
 // Apply one change to the latest copy, retrying if the other phone saved first
-async function change(fn) {
+async function change(fn, msg = "Updated records") {
   if (!token) { data = fn(data.slice()); cache(); return; }
   for (let i = 0; i < 3; i++) {
     const { list, sha } = await pull();
     const next = fn(list.slice());
     let bin = "";
     new TextEncoder().encode(JSON.stringify(next)).forEach(b => bin += String.fromCharCode(b));
-    const r = await gh("/contents/data.json", { method: "PUT", body: JSON.stringify({ message: "Update expenses", content: btoa(bin), sha }) });
+    const r = await gh("/contents/data.json", { method: "PUT", body: JSON.stringify({ message: msg + " by " + (who || "unknown"), content: btoa(bin), sha }) });
     if (r.ok) { data = next; cache(); return; }
     if (r.status !== 409 && r.status !== 422) throw new Error("GitHub error " + r.status);
   }
@@ -145,6 +151,7 @@ function reset() {
   $("saveBtn").textContent = "Save entry"; $("cancel").hidden = true; calc(); showDate();
 }
 $("cancel").onclick = reset;
+$("f").addEventListener("input", () => { $("saved").textContent = ""; });
 
 function button(text, fn) {
   const b = document.createElement("button");
@@ -173,15 +180,14 @@ function render() {
     }), button("Delete", () => {
       if (!confirm("Delete " + d.name + "?")) return;
       run(async () => {
-        let backed = false;
         await change(l => {
-          if (!backed) { download(l, "backup"); backed = true; }
           return l.filter(x => x.id !== d.id);
-        });
+        }, "Deleted " + d.name + " " + show(d.amount));
         if (editing === d.id) reset();
       });
     }));
   });
+$("recent").textContent = data.filter(d => d.split !== "settle").slice(-3).reverse().map(d => "Added: " + fmt(d.date) + ", " + d.name + ", " + show(d.amount)).join("\n");
 [...$("f").elements, $("file"), ...document.querySelectorAll("#rows button")].forEach(el => el.disabled = !token);
   $("totals").textContent = "Total " + show(A) + ", Shiva " + show(S) + ", Babu " + show(B);
   // Positive means Babu owes Shiva
@@ -198,14 +204,13 @@ $("f").onsubmit = e => {
   const isEdit = !!editing;
   if (isEdit && !confirm("Save changes to " + d.name + "?")) return;
   run(async () => {
-    let backed = false;
     await change(l => {
       if (!isEdit) return l.concat(d);
       if (!l.some(x => x.id === d.id)) throw new Error("This record was deleted on another phone");
-      if (!backed) { download(l, "backup"); backed = true; }
       return l.map(x => x.id === d.id ? d : x);
-    });
+    }, (isEdit ? "Edited " : "Added ") + d.name + " " + show(d.amount));
     reset();
+    $("saved").textContent = "Saved ✓";
   });
 };
 
@@ -217,9 +222,7 @@ $("file").onchange = () => {
     const rows = parseCSV(await f.text());
     $("file").value = "";
     if (!confirm("Restore " + rows.length + " records? Records with the same ID are replaced.")) return;
-    let backed = false;
     await change(l => {
-      if (!backed && l.length) { download(l, "backup"); backed = true; }
       const used = new Set();
       rows.forEach(r => {
         const i = l.findIndex((x, n) => !used.has(n) && (r.id ? x.id === r.id : ["name", "amount", "split", "shiva", "babu"].every(k => x[k] === r[k])));
@@ -232,11 +235,12 @@ $("file").onchange = () => {
 };
 
 $("connect").onclick = () => {
-  const t = $("token").value.trim();
-  if (!t) return;
+  const m = $("token").value.trim().match(/^(babu|shiva|siva)[\s:_-]*(.+)$/i);
+  if (!m) return alert("Type babu or siva, then your token.");
+  const t = m[2];
   run(async () => {
-    const old = token, local = data.slice();
-    token = t;
+    const old = token, oldWho = who, local = data.slice();
+    token = t; who = /^b/i.test(m[1]) ? "Babu" : "Shiva";
     try {
       const r = await gh("");
       if (!r.ok || !(await r.json()).private) throw new Error("Token cannot open the private split-data repo");
@@ -248,8 +252,8 @@ $("connect").onclick = () => {
         if (extra.length) download(local, "backup");
         data = list; cache();
       }
-      localStorage.setItem(TKEY, t); $("token").value = "";
-    } catch (e) { token = old; throw e; }
+      localStorage.setItem(TKEY, t); localStorage.setItem("split-who", who); $("token").value = "";
+    } catch (e) { token = old; who = oldWho; throw e; }
   });
 };
 $("disconnect").onclick = () => { token = ""; try { localStorage.removeItem(TKEY); } catch (e) {} render(); };
@@ -271,7 +275,7 @@ const baseRender = render;
 render = function () {
   baseRender();
   $("sync").textContent = (problem ? problem + " " : token ? "" : "Add a token to use the form. ") +
-    "Last sync: " + (synced ? new Date(synced).toLocaleString("en-IN") : "never");
+    (token ? "User: " + (who || "not set, disconnect and reconnect") + ". " : "") + "Last sync: " + (synced ? new Date(synced).toLocaleString("en-IN") : "never");
   $("settle").disabled = !token || !balance(data);
 };
 const baseGh = gh;
@@ -298,7 +302,7 @@ $("settle").onclick = () => {
   run(() => change(l => {
     if (balance(l) !== net) throw new Error("Balance changed. Tap Refresh and try again.");
     return l.concat(d);
-  }));
+  }, "Settled up"));
 };
 $("search").oninput = render;
 document.addEventListener("visibilitychange", () => { if (!document.hidden && !editing) refresh(); });
