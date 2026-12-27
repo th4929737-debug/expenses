@@ -12,6 +12,7 @@ button{padding:8px 12px;margin:2px;font:inherit}
 .wrap{overflow-x:auto}table{width:100%;border-collapse:collapse;white-space:nowrap}
 th,td{padding:6px;border-bottom:1px solid #8886;text-align:left}
 .wrap th:nth-child(4),.wrap td:nth-child(4){display:none}
+#recent td::before{content:none}
 </style></head><body>
 <h1>Expenses</h1>
 <div id="conn"><p id="status" style="color:green;font-weight:bold;font-size:28px;display:inline;vertical-align:middle;margin-right:0"></p>
@@ -37,7 +38,7 @@ th,td{padding:6px;border-bottom:1px solid #8886;text-align:left}
 <button id="csv">Download CSV</button>
 <label>Restore from CSV<input id="file" type="file" accept=".csv,text/csv"></label>
 </details>
-<p id="recent" style="color:green;font-weight:bold;white-space:pre-line"></p>
+<table id="recent" style="color:green;font-weight:bold;white-space:normal"><caption style="text-align:left">Last added</caption><thead style="display:table-header-group"><tr style="display:table-row;border:0"><th>Date</th><th>Expense detail</th><th>Amount</th></tr></thead><tbody id="recentRows" style="display:table-row-group"></tbody></table>
 <script>
 const $ = id => document.getElementById(id);
 const KEY = "split-entries", TKEY = "split-token";
@@ -187,7 +188,11 @@ function render() {
       });
     }));
   });
-$("recent").textContent = data.filter(d => d.split !== "settle").slice(-3).reverse().map(d => "Added: " + fmt(d.date) + ", " + d.name + ", " + show(d.amount)).join("\n");
+$("recentRows").textContent = "";
+data.filter(d => d.split !== "settle").slice(-3).reverse().forEach(d => {
+  const tr = $("recentRows").insertRow(); tr.style.cssText = "display:table-row;border:0";
+  [fmt(d.date), d.name, show(d.amount)].forEach(v => { const c = tr.insertCell(); c.textContent = v; c.style.display = "table-cell"; });
+});
 [...$("f").elements, $("file"), ...document.querySelectorAll("#rows button")].forEach(el => el.disabled = !token);
   $("totals").textContent = "Total " + show(A) + ", Shiva " + show(S) + ", Babu " + show(B);
   // Positive means Babu owes Shiva
@@ -264,7 +269,7 @@ $("refresh").onclick = refresh;
 document.head.insertAdjacentHTML("beforeend", `<style>@media(max-width:600px){
 thead{display:none}table,tbody,tr,td{display:block}.wrap td{border:0;padding:2px 8px;white-space:normal}
 .wrap tr{border:1px solid #8886;border-radius:8px;margin:8px 0;padding:6px}
-td:nth-child(1)::before{content:"Date: "}td:nth-child(2)::before{content:"Expense detail: "}td:nth-child(3)::before{content:"Amount: "}
+.wrap td:nth-child(1)::before{content:"Date: "}.wrap td:nth-child(2)::before{content:"Expense detail: "}.wrap td:nth-child(3)::before{content:"Amount: "}
 td:nth-child(4)::before{content:"Paid by: "}td:nth-child(5)::before{content:"Shiva: "}td:nth-child(6)::before{content:"Babu: "}}</style>`);
 $("status").closest("div").insertAdjacentHTML("afterend", '<p id="sync"></p>');
 $("owes").insertAdjacentHTML("afterend", '<button type="button" id="settle">Settle up</button>');
