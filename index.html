@@ -1,0 +1,130 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Shiva and Babu expenses</title>
+<style>
+:root{--bg:#eef3f1;--card:#fff;--ink:#14332d;--line:#b9ccc6;--accent:#0f6b57;--on:#fff}
+@media(prefers-color-scheme:dark){:root{--bg:#10201c;--card:#172c27;--ink:#e4f0ec;--line:#3b5a52;--accent:#5cc9ab;--on:#0c1f1a;color-scheme:dark}}
+*{box-sizing:border-box}
+body{margin:0;background:var(--bg);color:var(--ink);font:16px system-ui,sans-serif}
+main{max-width:520px;margin:auto;padding:16px}
+form{background:var(--card);padding:16px;border-radius:12px}
+label{display:block;margin-bottom:12px}
+input,select{display:block;width:100%;margin-top:4px;padding:10px;font:inherit;color:inherit;background:var(--card);border:1px solid var(--line);border-radius:8px}
+input[readonly]{background:var(--bg)}
+.pair{display:flex;gap:12px}.pair label{flex:1;min-width:0}
+button{padding:11px 14px;font:inherit;border:0;border-radius:8px;background:var(--accent);color:var(--on)}
+.wrap{overflow-x:auto}
+table{width:100%;border-collapse:collapse;margin:12px 0}
+th,td{padding:8px 4px;border-bottom:1px solid var(--line);text-align:right}
+th:first-child,td:first-child{text-align:left}
+td button{padding:4px 8px}
+</style>
+</head>
+<body>
+<main>
+<h1>Shiva and Babu expenses</h1>
+<form id="f">
+  <label>Data name<input id="name" required></label>
+  <label>Amount<input id="amount" type="number" min="0.01" step="0.01" inputmode="decimal" required></label>
+  <label>Split?<select id="split"><option value="yes">Yes</option><option value="no">No</option></select></label>
+  <div class="pair">
+    <label>Shiva<input id="shiva" type="number" min="0" step="0.01" inputmode="decimal" required></label>
+    <label>Babu<input id="babu" type="number" min="0" step="0.01" inputmode="decimal" required></label>
+  </div>
+  <button>Save entry</button>
+</form>
+<div class="wrap"><table>
+  <thead><tr><th>Name</th><th>Amount</th><th>Split</th><th>Shiva</th><th>Babu</th><th></th></tr></thead>
+  <tbody id="rows"></tbody>
+  <tfoot><tr><th>Total</th><th id="tA"></th><th></th><th id="tS"></th><th id="tB"></th><th></th></tr></tfoot>
+</table></div>
+<button id="csv">Download CSV</button>
+</main>
+<script>
+const $ = id => document.getElementById(id);
+const KEY = "split-entries";
+let data = [];
+try { data = JSON.parse(localStorage.getItem(KEY)) || []; } catch (e) {}
+
+// Work in paise so the two shares always add up to the amount
+const paise = v => Math.round(Number(v) * 100);
+const show = p => (p / 100).toFixed(2);
+
+function calc(source) {
+  const yes = $("split").value === "yes";
+  $("shiva").readOnly = $("babu").readOnly = yes;
+  const total = paise($("amount").value);
+  if (!$("amount").value) { $("shiva").value = $("babu").value = ""; return; }
+  if (yes) {
+    const half = Math.round(total / 2);
+    $("shiva").value = show(half);
+    $("babu").value = show(total - half);
+  } else if (source) {
+    const other = source === "shiva" ? "babu" : "shiva";
+    $(other).value = $(source).value === "" ? "" : show(total - paise($(source).value));
+  }
+}
+
+let last = null;
+$("shiva").oninput = () => calc(last = "shiva");
+$("babu").oninput = () => calc(last = "babu");
+$("amount").oninput = () => calc(last);
+$("split").onchange = () => { last = null; $("shiva").value = $("babu").value = ""; calc(); };
+
+function save() {
+  try { localStorage.setItem(KEY, JSON.stringify(data)); }
+  catch (e) { alert("Could not save on this device."); }
+}
+
+function render() {
+  $("rows").textContent = "";
+  let a = 0, s = 0, b = 0;
+  data.forEach((d, i) => {
+    a += d.amount; s += d.shiva; b += d.babu;
+    const tr = $("rows").insertRow();
+    [d.name, show(d.amount), d.split, show(d.shiva), show(d.babu)]
+      .forEach(v => tr.insertCell().textContent = v);
+    const del = document.createElement("button");
+    del.textContent = "Delete";
+    del.onclick = () => {
+      if (confirm("Delete " + d.name + "?")) { data.splice(i, 1); save(); render(); }
+    };
+    tr.insertCell().append(del);
+  });
+  $("tA").textContent = show(a);
+  $("tS").textContent = show(s);
+  $("tB").textContent = show(b);
+}
+
+$("f").onsubmit = e => {
+  e.preventDefault();
+  calc(last);
+  const amount = paise($("amount").value);
+  const shiva = paise($("shiva").value);
+  const babu = paise($("babu").value);
+  if (shiva < 0 || babu < 0 || shiva + babu !== amount) {
+    alert("Shiva + Babu must equal the amount.");
+    return;
+  }
+  data.push({ name: $("name").value.trim(), amount, split: $("split").value, shiva, babu });
+  save(); render();
+  $("f").reset(); last = null; calc();
+};
+
+$("csv").onclick = () => {
+  const q = v => '"' + String(v).replace(/^[=+\-@]/, "'$&").replace(/"/g, '""') + '"';
+  const lines = ["Name,Amount,Split,Shiva,Babu"].concat(data.map(d =>
+    [q(d.name), show(d.amount), d.split, show(d.shiva), show(d.babu)].join(",")));
+  const link = document.createElement("a");
+  link.href = URL.createObjectURL(new Blob([lines.join("\n")], { type: "text/csv" }));
+  link.download = "expenses.csv";
+  link.click();
+};
+
+calc(); render();
+</script>
+</body>
+</html>
