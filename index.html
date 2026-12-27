@@ -152,11 +152,11 @@ function render() {
   $("rows").textContent = "";
   let A = 0, S = 0, B = 0;
   list.forEach(d => {
-    A += d.amount; S += d.shiva; B += d.babu;
+    if (d.split !== "settle") { A += d.amount; S += d.shiva; B += d.babu; }
     const tr = $("rows").insertRow();
     [d.date, d.name, show(d.amount), d.paidBy, show(d.shiva), show(d.babu)].forEach(v => tr.insertCell().textContent = v);
     tr.insertCell().append(button("Edit", () => {
-      editing = d.id;
+      if (d.split === "settle") return alert("To change a settlement, delete it and settle again."); editing = d.id;
       ["date", "name", "paidBy", "split"].forEach(k => $(k).value = d[k]);
       ["amount", "shiva", "babu"].forEach(k => $(k).value = show(d[k]));
       $("shiva").readOnly = $("babu").readOnly = d.split === "yes";
@@ -248,5 +248,51 @@ $("disconnect").onclick = () => { token = ""; try { localStorage.removeItem(TKEY
 const refresh = () => token && run(async () => { data = (await pull()).list; cache(); });
 $("refresh").onclick = refresh;
 
+// sync-settle
+document.head.insertAdjacentHTML("beforeend", `<style>@media(max-width:600px){
+thead{display:none}table,tbody,tr,td{display:block}.wrap td{border:0;padding:2px 8px;white-space:normal}
+.wrap tr{border:1px solid #8886;border-radius:8px;margin:8px 0;padding:6px}
+td:nth-child(1)::before{content:"Date: "}td:nth-child(2)::before{content:"Name: "}td:nth-child(3)::before{content:"Amount: "}
+td:nth-child(4)::before{content:"Paid by: "}td:nth-child(5)::before{content:"Shiva: "}td:nth-child(6)::before{content:"Babu: "}}</style>`);
+$("status").closest("details").insertAdjacentHTML("afterend", '<p id="sync"></p>');
+$("owes").insertAdjacentHTML("afterend", '<button type="button" id="settle">Settle up</button>');
+let synced = "", problem = "";
+try { synced = localStorage.getItem("split-sync") || ""; } catch (e) {}
+const balance = list => list.reduce((n, d) => n + (d.paidBy === "Shiva" ? d.babu : d.paidBy === "Babu" ? -d.shiva : 0), 0);
+const baseRender = render;
+render = function () {
+  baseRender();
+  $("sync").textContent = (problem ? problem + " " : token ? "" : "Add a token to use the form. ") +
+    "Last sync: " + (synced ? new Date(synced).toLocaleString("en-IN") : "never");
+  $("settle").disabled = !token || !balance(data);
+};
+const baseGh = gh;
+gh = async function (path, opt) {
+  let r;
+  try { r = await baseGh(path, opt); }
+  catch (e) { problem = "Offline or GitHub unreachable."; render(); throw e; }
+  problem = r.status === 401 ? "Token expired or invalid. Disconnect and connect again." : r.status === 403 ? "GitHub refused access. Check the token permission." : "";
+  if (r.ok && path === "/contents/data.json") {
+    synced = new Date().toISOString();
+    try { localStorage.setItem("split-sync", synced); } catch (e) {}
+  }
+  render();
+  return r;
+};
+$("settle").onclick = () => {
+  const net = balance(data);
+  if (!net) return;
+  const payer = net > 0 ? "Babu" : "Shiva", amount = Math.abs(net);
+  if (!confirm("Record that " + payer + " paid " + show(amount) + " to settle up?")) return;
+  const n = new Date();
+  const d = { id: uid(), date: new Date(n - n.getTimezoneOffset() * 60000).toISOString().slice(0, 10), name: "Settlement", amount, split: "settle",
+    shiva: net > 0 ? amount : 0, babu: net > 0 ? 0 : amount, paidBy: payer };
+  run(() => change(l => {
+    if (balance(l) !== net) throw new Error("Balance changed. Tap Refresh and try again.");
+    return l.concat(d);
+  }));
+};
+$("search").oninput = render;
+document.addEventListener("visibilitychange", () => { if (!document.hidden && !editing) refresh(); });
 cache(); reset(); render(); refresh();
 </script></body></html>
