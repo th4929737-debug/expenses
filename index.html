@@ -30,15 +30,15 @@ th,td{padding:6px;border-bottom:1px solid #8886;text-align:left}
 <button id="saveBtn">Save entry</button><button type="button" id="cancel" hidden>Cancel edit</button>
 <p id="saved" style="color:green;font-weight:bold"></p>
 </form>
-<label>Search expense<input id="search" type="search"></label>
+<label style="display:none">Search expense<input id="search" type="search"></label>
 <p hidden><strong id="owes"></strong></p>
 <p id="totals"></p>
-<div class="wrap"><table><thead><tr><th>Date</th><th>Expense detail</th><th>Amount</th><th>Paid by</th><th>Shiva</th><th>Babu</th><th></th></tr></thead><tbody id="rows"></tbody></table></div>
+<div class="wrap" hidden><table><thead><tr><th>Date</th><th>Expense detail</th><th>Amount</th><th>Paid by</th><th>Shiva</th><th>Babu</th><th></th></tr></thead><tbody id="rows"></tbody></table></div>
 <details><summary>More</summary>
 <button id="csv">Download CSV</button>
 <label>Restore from CSV<input id="file" type="file" accept=".csv,text/csv"></label>
 </details>
-<table id="recent" style="color:green;font-weight:bold;white-space:normal"><caption style="text-align:left">Last added</caption><thead style="display:table-header-group"><tr style="display:table-row;border:0"><th>Date</th><th>Expense detail</th><th>Amount</th></tr></thead><tbody id="recentRows" style="display:table-row-group"></tbody></table>
+<table id="recent" style="color:green;font-weight:bold;white-space:normal;font-size:14px"><caption style="text-align:left">Last added</caption><thead style="display:table-header-group"><tr style="display:table-row;border:0"><th>Date</th><th>Expense detail</th><th>Amount</th><th></th></tr></thead><tbody id="recentRows" style="display:table-row-group"></tbody></table>
 <script>
 const $ = id => document.getElementById(id);
 const KEY = "split-entries", TKEY = "split-token";
@@ -192,6 +192,15 @@ $("recentRows").textContent = "";
 data.filter(d => d.split !== "settle").slice(-3).reverse().forEach(d => {
   const tr = $("recentRows").insertRow(); tr.style.cssText = "display:table-row;border:0";
   [fmt(d.date), d.name, show(d.amount)].forEach(v => { const c = tr.insertCell(); c.textContent = v; c.style.display = "table-cell"; });
+  const del = button("Delete", () => {
+    if (!confirm("Delete " + d.name + "?")) return;
+    run(async () => {
+      await change(l => l.filter(x => x.id !== d.id), "Deleted " + d.name + " " + show(d.amount));
+      if (editing === d.id) reset();
+    });
+  });
+  del.disabled = !token; del.style.fontSize = "13px";
+  const cell = tr.insertCell(); cell.style.display = "table-cell"; cell.append(del);
 });
 [...$("f").elements, $("file"), ...document.querySelectorAll("#rows button")].forEach(el => el.disabled = !token);
   $("totals").textContent = "Total " + show(A) + ", Shiva " + show(S) + ", Babu " + show(B);
