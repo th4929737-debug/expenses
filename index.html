@@ -13,6 +13,7 @@ button{padding:8px 12px;margin:2px;font:inherit}
 th,td{padding:6px;border-bottom:1px solid #8886;text-align:left}
 .wrap th:nth-child(4),.wrap td:nth-child(4){display:none}
 #recent td::before{content:none}#recent th,#recent td{padding:3px}#recent td:first-child{white-space:nowrap}#recent button{padding:5px 6px;margin:1px}
+body:not(.on)>:not(h1):not(#conn):not(#sync){display:none!important}
 </style></head><body>
 <h1>Expenses</h1>
 <div id="conn"><p id="status" style="color:green;font-weight:bold;font-size:28px;display:inline;vertical-align:middle;margin-right:0"></p>
@@ -283,7 +284,7 @@ $("connect").onclick = () => {
     } catch (e) { token = old; who = oldWho; throw e; }
   });
 };
-$("disconnect").onclick = () => { token = ""; try { localStorage.removeItem(TKEY); } catch (e) {} render(); };
+$("disconnect").onclick = () => { token = ""; data = []; try { localStorage.removeItem(TKEY); localStorage.removeItem(KEY); } catch (e) {} reset(); render(); };
 const refresh = () => token && run(async () => { data = (await pull()).list; cache(); });
 $("refresh").onclick = refresh;
 
@@ -301,8 +302,11 @@ const balance = list => list.reduce((n, d) => n + (d.paidBy === "Shiva" ? d.babu
 const baseRender = render;
 render = function () {
   baseRender();
+  let ok = false;
+  try { ok = !!token && localStorage.getItem(TKEY) === token && !/^(Token expired|GitHub refused)/.test(problem); } catch (e) {}
+  document.body.classList.toggle("on", ok);
   $("sync").textContent = (problem ? problem + " " : token ? "" : "Add a token to use the form. ") +
-    (token ? "User: " + (member(who) || "not set, disconnect and reconnect") + ". " : "") + "Last sync: " + (synced ? new Date(synced).toLocaleString("en-IN") : "never");
+    (!ok ? "" : "User: " + (member(who) || "not set, disconnect and reconnect") + ". " + "Last sync: " + (synced ? new Date(synced).toLocaleString("en-IN") : "never"));
   $("settle").disabled = !token || !balance(data);
 };
 const baseGh = gh;
