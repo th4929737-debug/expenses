@@ -1,131 +1,252 @@
 <!DOCTYPE html>
-<html lang="en">
-<head>
-<meta charset="utf-8">
-<meta name="viewport" content="width=device-width, initial-scale=1">
+<html lang="en"><head>
+<meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1">
+<meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'unsafe-inline'; style-src 'unsafe-inline'; connect-src https://api.github.com">
 <title>Shiva and Babu expenses</title>
 <style>
-:root{--bg:#eef3f1;--card:#fff;--ink:#14332d;--line:#b9ccc6;--accent:#0f6b57;--on:#fff}
-@media(prefers-color-scheme:dark){:root{--bg:#10201c;--card:#172c27;--ink:#e4f0ec;--line:#3b5a52;--accent:#5cc9ab;--on:#0c1f1a;color-scheme:dark}}
-*{box-sizing:border-box}
-body{margin:0;background:var(--bg);color:var(--ink);font:16px system-ui,sans-serif}
-main{max-width:520px;margin:auto;padding:16px}
-form{background:var(--card);padding:16px;border-radius:12px}
-label{display:block;margin-bottom:12px}
-input,select{display:block;width:100%;margin-top:4px;padding:10px;font:inherit;color:inherit;background:var(--card);border:1px solid var(--line);border-radius:8px}
-input[readonly]{background:var(--bg)}
-.pair{display:flex;gap:12px}.pair label{flex:1;min-width:0}
-button{padding:11px 14px;font:inherit;border:0;border-radius:8px;background:var(--accent);color:var(--on)}
-.wrap{overflow-x:auto}
-table{width:100%;border-collapse:collapse;margin:12px 0}
-th,td{padding:8px 4px;border-bottom:1px solid var(--line);text-align:right}
-th:first-child,td:first-child{text-align:left}
-td button{padding:4px 8px}
-</style>
-</head>
-<body>
-<main>
+:root{color-scheme:light dark}
+body{max-width:640px;margin:auto;padding:12px;font:16px system-ui,sans-serif}
+label{display:block;margin:8px 0}
+input,select{box-sizing:border-box;width:100%;padding:9px;font:inherit}
+button{padding:8px 12px;margin:2px;font:inherit}
+.wrap{overflow-x:auto}table{width:100%;border-collapse:collapse;white-space:nowrap}
+th,td{padding:6px;border-bottom:1px solid #8886;text-align:left}
+</style></head><body>
 <h1>Shiva and Babu expenses</h1>
+<details><summary id="status">This phone only</summary>
+<label>GitHub token<input id="token" type="password" autocomplete="off"></label>
+<button id="connect">Connect</button><button id="disconnect">Disconnect</button><button id="refresh">Refresh</button>
+</details>
 <form id="f">
-  <label>Data name<input id="name" required></label>
-  <label>Amount<input id="amount" type="number" min="0.01" step="0.01" inputmode="decimal" required></label>
-  <label>Split?<select id="split"><option value="yes">Yes</option><option value="no">No</option></select></label>
-  <div class="pair">
-    <label>Shiva<input id="shiva" type="number" min="0" step="0.01" inputmode="decimal" required></label>
-    <label>Babu<input id="babu" type="number" min="0" step="0.01" inputmode="decimal" required></label>
-  </div>
-  <button>Save entry</button>
+<label>Date<input id="date" type="date" required></label>
+<label>Data name<input id="name" required></label>
+<label>Amount<input id="amount" type="number" min="0.01" step="0.01" required></label>
+<label>Paid by<select id="paidBy" required><option value="">Choose</option><option>Shiva</option><option>Babu</option></select></label>
+<label>Split?<select id="split"><option value="yes">Yes</option><option value="no">No</option></select></label>
+<label>Shiva<input id="shiva" type="number" min="0" step="0.01" required></label>
+<label>Babu<input id="babu" type="number" min="0" step="0.01" required></label>
+<button id="saveBtn">Save entry</button><button type="button" id="cancel" hidden>Cancel edit</button>
 </form>
-<div class="wrap"><table>
-  <thead><tr><th>Name</th><th>Amount</th><th>Split</th><th>Shiva</th><th>Babu</th><th></th></tr></thead>
-  <tbody id="rows"></tbody>
-  <tfoot><tr><th>Total</th><th id="tA"></th><th></th><th id="tS"></th><th id="tB"></th><th></th></tr></tfoot>
-</table></div>
+<label>Month<input id="month" type="month"></label>
+<label>Search name<input id="search" type="search"></label>
+<p><strong id="owes"></strong></p>
+<p id="totals"></p>
+<div class="wrap"><table><thead><tr><th>Date</th><th>Name</th><th>Amount</th><th>Paid by</th><th>Shiva</th><th>Babu</th><th></th></tr></thead><tbody id="rows"></tbody></table></div>
 <button id="csv">Download CSV</button>
-</main>
+<label>Restore from CSV<input id="file" type="file" accept=".csv,text/csv"></label>
 <script>
 const $ = id => document.getElementById(id);
-const KEY = "split-entries";
-let data = [];
-try { data = JSON.parse(localStorage.getItem(KEY)) || []; } catch (e) {}
-
-// Work in paise so the two shares always add up to the amount
+const KEY = "split-entries", TKEY = "split-token";
+const API = "https://api.github.com/repos/th4929737-debug/split-data";
 const paise = v => Math.round(Number(v) * 100);
 const show = p => (p / 100).toFixed(2);
+const uid = () => Date.now().toString(36) + Math.random().toString(36).slice(2, 8);
+const fix = d => ({ ...d, id: d.id || uid(), date: d.date || "", paidBy: d.paidBy || "" });
+let data = [], token = "", editing = null, last = null, busy = false;
+try { data = (JSON.parse(localStorage.getItem(KEY)) || []).map(fix); token = localStorage.getItem(TKEY) || ""; } catch (e) {}
+
+function cache() {
+  try { localStorage.setItem(KEY, JSON.stringify(data)); } catch (e) { alert("Could not save on this phone."); }
+}
+function gh(path, opt = {}) {
+  return fetch(API + path, { ...opt, cache: "no-store", headers: { Authorization: "Bearer " + token, Accept: "application/vnd.github+json" } });
+}
+async function pull() {
+  const r = await gh("/contents/data.json");
+  if (r.status === 404) return { list: [] };
+  if (!r.ok) throw new Error("GitHub error " + r.status);
+  const j = await r.json();
+  if (j.encoding !== "base64") throw new Error("data.json is too large to read");
+  const bytes = Uint8Array.from(atob(j.content.replace(/\s/g, "")), c => c.charCodeAt(0));
+  return { list: JSON.parse(new TextDecoder().decode(bytes)).map(fix), sha: j.sha };
+}
+// Apply one change to the latest copy, retrying if the other phone saved first
+async function change(fn) {
+  if (!token) { data = fn(data.slice()); cache(); return; }
+  for (let i = 0; i < 3; i++) {
+    const { list, sha } = await pull();
+    const next = fn(list.slice());
+    let bin = "";
+    new TextEncoder().encode(JSON.stringify(next)).forEach(b => bin += String.fromCharCode(b));
+    const r = await gh("/contents/data.json", { method: "PUT", body: JSON.stringify({ message: "Update expenses", content: btoa(bin), sha }) });
+    if (r.ok) { data = next; cache(); return; }
+    if (r.status !== 409 && r.status !== 422) throw new Error("GitHub error " + r.status);
+  }
+  throw new Error("Could not save. Try again.");
+}
+async function run(task) {
+  if (busy) return;
+  busy = true; $("saveBtn").disabled = true;
+  try { await task(); } catch (e) { alert("Not completed: " + e.message); }
+  busy = false; $("saveBtn").disabled = false; render();
+}
+
+function toCSV(list) {
+  const q = v => '"' + String(v).replace(/^[=+\-@]/, "'$&").replace(/"/g, '""') + '"';
+  return ["ID,Date,Name,Amount,Split,Shiva,Babu,PaidBy"].concat(list.map(d =>
+    [d.id, d.date, q(d.name), show(d.amount), d.split, show(d.shiva), show(d.babu), d.paidBy].join(","))).join("\n");
+}
+function download(list, prefix) {
+  const a = document.createElement("a");
+  a.href = URL.createObjectURL(new Blob([toCSV(list)], { type: "text/csv" }));
+  a.download = prefix + "-" + new Date().toISOString().replace(/[:.]/g, "-") + ".csv";
+  a.click();
+}
+function parseCSV(text) {
+  const rows = [[]]; let v = "", quoted = false;
+  text = text.replace(/^\uFEFF/, "").replace(/\r/g, "").trim() + "\n";
+  for (let i = 0; i < text.length; i++) {
+    const c = text[i];
+    if (quoted) {
+      if (c !== '"') v += c;
+      else if (text[i + 1] === '"') { v += c; i++; }
+      else quoted = false;
+    } else if (c === '"') quoted = true;
+    else if (c === "," || c === "\n") { rows[rows.length - 1].push(v); v = ""; if (c === "\n") rows.push([]); }
+    else v += c;
+  }
+  rows.pop();
+  const head = rows.shift().map(h => h.trim().toLowerCase());
+  if (!["name", "amount", "split", "shiva", "babu"].every(h => head.includes(h))) throw new Error("This is not an expense CSV");
+  return rows.map((r, n) => {
+    const g = k => r[head.indexOf(k)] || "";
+    const d = { id: g("id"), date: g("date"), name: g("name").replace(/^'(?=[=+\-@])/, ""), amount: paise(g("amount")), split: g("split"), shiva: paise(g("shiva")), babu: paise(g("babu")), paidBy: g("paidby") };
+    if (!d.name || !(d.amount > 0) || !(d.shiva >= 0) || !(d.babu >= 0) || d.shiva + d.babu !== d.amount) throw new Error("Bad data in row " + (n + 2));
+    return d;
+  });
+}
 
 function calc(source) {
   const yes = $("split").value === "yes";
   $("shiva").readOnly = $("babu").readOnly = yes;
-  const total = paise($("amount").value);
   if (!$("amount").value) { $("shiva").value = $("babu").value = ""; return; }
+  const total = paise($("amount").value);
   if (yes) {
     const half = Math.round(total / 2);
-    $("shiva").value = show(half);
-    $("babu").value = show(total - half);
+    $("shiva").value = show(half); $("babu").value = show(total - half);
   } else if (source) {
-    const other = source === "shiva" ? "babu" : "shiva";
-    $(other).value = $(source).value === "" ? "" : show(total - paise($(source).value));
+    $(source === "shiva" ? "babu" : "shiva").value = $(source).value === "" ? "" : show(total - paise($(source).value));
   }
 }
-
-let last = null;
 $("shiva").oninput = () => calc(last = "shiva");
 $("babu").oninput = () => calc(last = "babu");
 $("amount").oninput = () => calc(last);
 $("split").onchange = () => { last = null; $("shiva").value = $("babu").value = ""; calc(); };
 
-function save() {
-  try { localStorage.setItem(KEY, JSON.stringify(data)); }
-  catch (e) { alert("Could not save on this device."); }
+function reset() {
+  editing = last = null; $("f").reset();
+  const n = new Date();
+  $("date").value = new Date(n - n.getTimezoneOffset() * 60000).toISOString().slice(0, 10);
+  $("saveBtn").textContent = "Save entry"; $("cancel").hidden = true; calc();
 }
+$("cancel").onclick = reset;
 
-function render() {
-  $("rows").textContent = "";
-  let a = 0, s = 0, b = 0;
-  data.forEach((d, i) => {
-    a += d.amount; s += d.shiva; b += d.babu;
-    const tr = $("rows").insertRow();
-    [d.name, show(d.amount), d.split, show(d.shiva), show(d.babu)]
-      .forEach(v => tr.insertCell().textContent = v);
-    const del = document.createElement("button");
-    del.textContent = "Delete";
-    del.onclick = () => {
-      if (confirm("Delete " + d.name + "?")) { data.splice(i, 1); save(); render(); }
-    };
-    tr.insertCell().append(del);
-  });
-  $("tA").textContent = show(a);
-  $("tS").textContent = show(s);
-  $("tB").textContent = show(b);
+function button(text, fn) {
+  const b = document.createElement("button");
+  b.textContent = text; b.onclick = fn; return b;
 }
+function render() {
+  $("status").textContent = token ? "GitHub saving is on" : "This phone only";
+  const m = $("month").value, s = $("search").value.toLowerCase();
+  const inMonth = data.filter(d => !m || d.date.startsWith(m));
+  const list = inMonth.filter(d => d.name.toLowerCase().includes(s)).sort((a, b) => b.date.localeCompare(a.date));
+  $("rows").textContent = "";
+  let A = 0, S = 0, B = 0;
+  list.forEach(d => {
+    A += d.amount; S += d.shiva; B += d.babu;
+    const tr = $("rows").insertRow();
+    [d.date, d.name, show(d.amount), d.paidBy, show(d.shiva), show(d.babu)].forEach(v => tr.insertCell().textContent = v);
+    tr.insertCell().append(button("Edit", () => {
+      editing = d.id;
+      ["date", "name", "paidBy", "split"].forEach(k => $(k).value = d[k]);
+      ["amount", "shiva", "babu"].forEach(k => $(k).value = show(d[k]));
+      $("shiva").readOnly = $("babu").readOnly = d.split === "yes";
+      last = d.split === "no" ? "shiva" : null;
+      $("saveBtn").textContent = "Save changes"; $("cancel").hidden = false; $("f").scrollIntoView();
+    }), button("Delete", () => {
+      if (!confirm("Delete " + d.name + "?")) return;
+      run(async () => {
+        let backed = false;
+        await change(l => {
+          if (!backed) { download(l, "backup"); backed = true; }
+          return l.filter(x => x.id !== d.id);
+        });
+        if (editing === d.id) reset();
+      });
+    }));
+  });
+  $("totals").textContent = "Total " + show(A) + ", Shiva " + show(S) + ", Babu " + show(B);
+  // Positive means Babu owes Shiva
+  const net = inMonth.reduce((n, d) => n + (d.paidBy === "Shiva" ? d.babu : d.paidBy === "Babu" ? -d.shiva : 0), 0);
+  const unknown = inMonth.filter(d => !d.paidBy).length;
+  $("owes").textContent = (net > 0 ? "Babu owes Shiva " + show(net) : net < 0 ? "Shiva owes Babu " + show(-net) : "Nothing owed") + (unknown ? " (" + unknown + " without Paid by not counted)" : "");
+}
+$("month").oninput = $("search").oninput = render;
 
 $("f").onsubmit = e => {
-  e.preventDefault();
-  calc(last);
-  const amount = paise($("amount").value);
-  const shiva = paise($("shiva").value);
-  const babu = paise($("babu").value);
-  if (shiva < 0 || babu < 0 || shiva + babu !== amount) {
-    alert("Shiva + Babu must equal the amount.");
-    return;
-  }
-  data.push({ name: $("name").value.trim(), amount, split: $("split").value, shiva, babu });
-  save(); render();
-  $("f").reset(); last = null; calc();
+  e.preventDefault(); calc(last);
+  const d = { id: editing || uid(), date: $("date").value, name: $("name").value.trim(), amount: paise($("amount").value), split: $("split").value, shiva: paise($("shiva").value), babu: paise($("babu").value), paidBy: $("paidBy").value };
+  if (!d.name || d.shiva < 0 || d.babu < 0 || d.shiva + d.babu !== d.amount) return alert("Enter a name. Shiva + Babu must equal the amount.");
+  const isEdit = !!editing;
+  if (isEdit && !confirm("Save changes to " + d.name + "?")) return;
+  run(async () => {
+    let backed = false;
+    await change(l => {
+      if (!isEdit) return l.concat(d);
+      if (!l.some(x => x.id === d.id)) throw new Error("This record was deleted on another phone");
+      if (!backed) { download(l, "backup"); backed = true; }
+      return l.map(x => x.id === d.id ? d : x);
+    });
+    reset();
+  });
 };
 
-$("csv").onclick = () => {
-  const q = v => '"' + String(v).replace(/^[=+\-@]/, "'$&").replace(/"/g, '""') + '"';
-  const lines = ["Name,Amount,Split,Shiva,Babu"].concat(data.map(d =>
-    [q(d.name), show(d.amount), d.split, show(d.shiva), show(d.babu)].join(",")));
-  const link = document.createElement("a");
-  link.href = URL.createObjectURL(new Blob([lines.join("\n")], { type: "text/csv" }));
-  link.download = "expenses.csv";
-  link.click();
+$("csv").onclick = () => download(data, "expenses");
+$("file").onchange = () => {
+  const f = $("file").files[0];
+  if (!f) return;
+  run(async () => {
+    const rows = parseCSV(await f.text());
+    $("file").value = "";
+    if (!confirm("Restore " + rows.length + " records? Records with the same ID are replaced.")) return;
+    let backed = false;
+    await change(l => {
+      if (!backed && l.length) { download(l, "backup"); backed = true; }
+      const used = new Set();
+      rows.forEach(r => {
+        const i = l.findIndex((x, n) => !used.has(n) && (r.id ? x.id === r.id : ["name", "amount", "split", "shiva", "babu"].every(k => x[k] === r[k])));
+        if (i < 0) used.add(l.push(fix(r)) - 1);
+        else { used.add(i); if (r.id) l[i] = r; }
+      });
+      return l;
+    });
+  });
 };
 
-calc(); render();
-</script>
-<script src="addon.js"></script>
-</body>
-</html>
+$("connect").onclick = () => {
+  const t = $("token").value.trim();
+  if (!t) return;
+  run(async () => {
+    const old = token, local = data.slice();
+    token = t;
+    try {
+      const r = await gh("");
+      if (!r.ok || !(await r.json()).private) throw new Error("Token cannot open the private split-data repo");
+      const { list } = await pull();
+      const extra = local.filter(d => !list.some(x => x.id === d.id));
+      if (extra.length && confirm("Upload " + extra.length + " records from this phone to GitHub?"))
+        await change(l => l.concat(extra.filter(d => !l.some(x => x.id === d.id))));
+      else {
+        if (extra.length) download(local, "backup");
+        data = list; cache();
+      }
+      localStorage.setItem(TKEY, t); $("token").value = "";
+    } catch (e) { token = old; throw e; }
+  });
+};
+$("disconnect").onclick = () => { token = ""; try { localStorage.removeItem(TKEY); } catch (e) {} render(); };
+const refresh = () => token && run(async () => { data = (await pull()).list; cache(); });
+$("refresh").onclick = refresh;
+
+cache(); reset(); render(); refresh();
+</script></body></html>
