@@ -12,7 +12,7 @@ button{padding:8px 12px;margin:2px;font:inherit}
 .wrap{overflow-x:auto}table{width:100%;border-collapse:collapse;white-space:nowrap}
 th,td{padding:6px;border-bottom:1px solid #8886;text-align:left}
 .wrap th:nth-child(4),.wrap td:nth-child(4){display:none}
-#recent td::before{content:none}
+#recent td::before{content:none}#recent th,#recent td{padding:3px}#recent td:first-child{white-space:nowrap}#recent button{padding:5px 6px;margin:1px}
 </style></head><body>
 <h1>Expenses</h1>
 <div id="conn"><p id="status" style="color:green;font-weight:bold;font-size:28px;display:inline;vertical-align:middle;margin-right:0"></p>
@@ -24,9 +24,9 @@ th,td{padding:6px;border-bottom:1px solid #8886;text-align:left}
 <label>Expense detail<input id="name" required></label>
 <label>Amount<input id="amount" type="number" inputmode="numeric" min="0.01" step="0.01" required></label>
 <label style="display:none">Paid by<select id="paidBy"><option>Shiva</option><option>Babu</option></select></label>
-<div hidden><label>Split?<select id="split"><option value="yes">Yes</option><option value="no">No</option></select></label>
-<label>Shiva<input id="shiva" type="number" min="0" step="0.01" required></label>
-<label>Babu<input id="babu" type="number" min="0" step="0.01" required></label></div>
+<div id="shares" hidden><label style="display:none">Split?<select id="split"><option value="yes">Yes</option><option value="no">No</option></select></label>
+<label>PrimaryMember<input id="shiva" type="number" min="0" step="0.01" required></label>
+<label>SecondaryMember<input id="babu" type="number" min="0" step="0.01" required></label></div>
 <button id="saveBtn">Save entry</button><button type="button" id="cancel" hidden>Cancel edit</button>
 <p id="saved" style="color:green;font-weight:bold"></p>
 </form>
@@ -34,7 +34,7 @@ th,td{padding:6px;border-bottom:1px solid #8886;text-align:left}
 <p hidden><strong id="owes"></strong></p>
 <p id="totals"></p>
 <div class="wrap" hidden><table><thead><tr><th>Date</th><th>Expense detail</th><th>Amount</th><th>Paid by</th><th>Shiva</th><th>Babu</th><th></th></tr></thead><tbody id="rows"></tbody></table></div>
-<table id="recent" style="color:green;font-weight:bold;white-space:normal;font-size:14px"><caption style="text-align:left">Last added</caption><thead style="display:table-header-group"><tr style="display:table-row;border:0"><th>Date</th><th>Expense detail</th><th>Amount</th><th></th></tr></thead><tbody id="recentRows" style="display:table-row-group"></tbody></table>
+<div style="overflow-x:auto"><table id="recent" style="color:green;font-weight:bold;white-space:normal;font-size:13px"><caption style="text-align:left">Last added</caption><thead style="display:table-header-group"><tr style="display:table-row;border:0"><th>Date</th><th>Expense detail</th><th>Amount</th><th>Added by</th><th></th></tr></thead><tbody id="recentRows" style="display:table-row-group"></tbody></table></div>
 <details><summary>More</summary>
 <button id="csv">Download CSV</button>
 <label>Restore from CSV<input id="file" type="file" accept=".csv,text/csv"></label>
@@ -90,8 +90,8 @@ async function run(task) {
 
 function toCSV(list) {
   const q = v => '"' + String(v).replace(/^[=+\-@]/, "'$&").replace(/"/g, '""') + '"';
-  return ["ID,Date,Name,Amount,Split,Shiva,Babu,PaidBy"].concat(list.map(d =>
-    [d.id, d.date, q(d.name), show(d.amount), d.split, show(d.shiva), show(d.babu), d.paidBy].join(","))).join("\n");
+  return ["ID,Date,Name,Amount,Split,Shiva,Babu,PaidBy,AddedBy"].concat(list.map(d =>
+    [d.id, d.date, q(d.name), show(d.amount), d.split, show(d.shiva), show(d.babu), d.paidBy, q(d.addedBy || "")].join(","))).join("\n");
 }
 function download(list, prefix) {
   const a = document.createElement("a");
@@ -117,7 +117,7 @@ function parseCSV(text) {
   if (!["name", "amount", "split", "shiva", "babu"].every(h => head.includes(h))) throw new Error("This is not an expense CSV");
   return rows.map((r, n) => {
     const g = k => r[head.indexOf(k)] || "";
-    const d = { id: g("id"), date: g("date"), name: g("name").replace(/^'(?=[=+\-@])/, ""), amount: paise(g("amount")), split: g("split"), shiva: paise(g("shiva")), babu: paise(g("babu")), paidBy: g("paidby") };
+    const d = { id: g("id"), date: g("date"), name: g("name").replace(/^'(?=[=+\-@])/, ""), amount: paise(g("amount")), split: g("split"), shiva: paise(g("shiva")), babu: paise(g("babu")), paidBy: g("paidby"), addedBy: g("addedby") };
     if (!d.name || !(d.amount > 0) || !(d.shiva >= 0) || !(d.babu >= 0) || d.shiva + d.babu !== d.amount) throw new Error("Bad data in row " + (n + 2));
     return d;
   });
@@ -135,9 +135,9 @@ function calc(source) {
     $(source === "shiva" ? "babu" : "shiva").value = $(source).value === "" ? "" : show(total - paise($(source).value));
   }
 }
-$("shiva").oninput = () => calc(last = "shiva");
-$("babu").oninput = () => calc(last = "babu");
-$("amount").oninput = () => calc(last);
+$("shiva").oninput = () => { $("split").value = "no"; calc(last = "shiva"); };
+$("babu").oninput = () => { $("split").value = "no"; calc(last = "babu"); };
+$("amount").oninput = () => { calc(last); if (editing) $("shiva").readOnly = $("babu").readOnly = false; };
 $("amount").onbeforeinput = e => { if (e.data && /\D/.test(e.data)) e.preventDefault(); };
 $("split").onchange = () => { last = null; $("shiva").value = $("babu").value = ""; calc(); };
 
@@ -145,7 +145,18 @@ const fmt = v => { const [y, m, d] = v.split("-"); return d ? d + "-" + "Jan Feb
 const showDate = () => { $("dateText").value = fmt($("date").value); };
 $("date").oninput = $("date").onchange = showDate;
 $("date").onclick = () => { try { $("date").showPicker(); } catch (e) {} };
+const member = n => n === "Shiva" ? "PrimaryMember" : n === "Babu" ? "SecondaryMember" : "";
+function startEdit(d) {
+  editing = d.id; $("saved").textContent = "";
+  ["date", "name", "split"].forEach(k => $(k).value = d[k]);
+  ["amount", "shiva", "babu"].forEach(k => $(k).value = show(d[k]));
+  $("shiva").readOnly = $("babu").readOnly = false;
+  last = d.split === "no" ? (d.babu === 0 ? "babu" : "shiva") : null;
+  $("shares").hidden = false; showDate();
+  $("saveBtn").textContent = "Save changes"; $("cancel").hidden = false; $("f").scrollIntoView();
+}
 function reset() {
+  $("shares").hidden = true;
   editing = last = null; $("f").reset();
   const n = new Date();
   $("date").value = new Date(n - n.getTimezoneOffset() * 60000).toISOString().slice(0, 10);
@@ -189,9 +200,9 @@ function render() {
     }));
   });
 $("recentRows").textContent = "";
-data.filter(d => d.split !== "settle").slice(-3).reverse().forEach(d => {
+data.filter(d => d.split !== "settle").slice(-20).reverse().forEach(d => {
   const tr = $("recentRows").insertRow(); tr.style.cssText = "display:table-row;border:0";
-  [fmt(d.date), d.name, show(d.amount)].forEach(v => { const c = tr.insertCell(); c.textContent = v; c.style.display = "table-cell"; });
+  [fmt(d.date), d.name, show(d.amount), member(d.addedBy).replace("Member", "")].forEach(v => { const c = tr.insertCell(); c.textContent = v; c.style.display = "table-cell"; });
   const del = button("Delete", () => {
     if (!confirm("Delete " + d.name + "?")) return;
     run(async () => {
@@ -200,10 +211,12 @@ data.filter(d => d.split !== "settle").slice(-3).reverse().forEach(d => {
     });
   });
   del.disabled = !token; del.style.fontSize = "13px";
-  const cell = tr.insertCell(); cell.style.display = "table-cell"; cell.append(del);
+  const cell = tr.insertCell(); cell.style.display = "table-cell"; const edit = button("Edit", () => startEdit(d));
+  edit.disabled = !token; edit.style.fontSize = "13px";
+  cell.append(edit, del);
 });
 [...$("f").elements, $("file"), ...document.querySelectorAll("#rows button")].forEach(el => el.disabled = !token);
-  $("totals").textContent = "Total " + show(A) + ", Shiva " + show(S) + ", Babu " + show(B);
+  $("totals").textContent = "Total " + show(A) + ", PrimaryMember " + show(S) + ", SecondaryMember " + show(B);
   // Positive means Babu owes Shiva
   const net = inMonth.reduce((n, d) => n + (d.paidBy === "Shiva" ? d.babu : d.paidBy === "Babu" ? -d.shiva : 0), 0);
   const unknown = inMonth.filter(d => !d.paidBy).length;
@@ -212,16 +225,16 @@ data.filter(d => d.split !== "settle").slice(-3).reverse().forEach(d => {
 $("search").oninput = render;
 
 $("f").onsubmit = e => {
-  e.preventDefault(); $("split").value = "yes"; calc();
-  const d = { id: editing || uid(), date: $("date").value, name: $("name").value.trim(), amount: paise($("amount").value), split: $("split").value, shiva: paise($("shiva").value), babu: paise($("babu").value), paidBy: "Shiva" };
-  if (!d.name || d.shiva < 0 || d.babu < 0 || d.shiva + d.babu !== d.amount) return alert("Enter the expense detail. Shiva + Babu must equal the amount.");
+  e.preventDefault(); if (!editing) $("split").value = "yes"; calc(last);
+  const d = { id: editing || uid(), date: $("date").value, name: $("name").value.trim(), amount: paise($("amount").value), split: $("split").value, shiva: paise($("shiva").value), babu: paise($("babu").value), paidBy: "Shiva", addedBy: who };
+  if (!d.name || d.shiva < 0 || d.babu < 0 || d.shiva + d.babu !== d.amount) return alert("Enter the expense detail. PrimaryMember + SecondaryMember must equal the amount.");
   const isEdit = !!editing;
   if (isEdit && !confirm("Save changes to " + d.name + "?")) return;
   run(async () => {
     await change(l => {
       if (!isEdit) return l.concat(d);
       if (!l.some(x => x.id === d.id)) throw new Error("This record was deleted on another phone");
-      return l.map(x => x.id === d.id ? d : x);
+      return l.map(x => x.id === d.id ? { ...d, addedBy: x.addedBy || "" } : x);
     }, (isEdit ? "Edited " : "Added ") + d.name + " " + show(d.amount));
     reset();
     $("saved").textContent = "Saved ✓";
@@ -241,7 +254,7 @@ $("file").onchange = () => {
       rows.forEach(r => {
         const i = l.findIndex((x, n) => !used.has(n) && (r.id ? x.id === r.id : ["name", "amount", "split", "shiva", "babu"].every(k => x[k] === r[k])));
         if (i < 0) used.add(l.push(fix(r)) - 1);
-        else { used.add(i); if (r.id) l[i] = r; }
+        else { used.add(i); if (r.id) l[i] = { ...r, addedBy: r.addedBy || l[i].addedBy || "" }; }
       });
       return l;
     });
@@ -289,7 +302,7 @@ const baseRender = render;
 render = function () {
   baseRender();
   $("sync").textContent = (problem ? problem + " " : token ? "" : "Add a token to use the form. ") +
-    (token ? "User: " + (who || "not set, disconnect and reconnect") + ". " : "") + "Last sync: " + (synced ? new Date(synced).toLocaleString("en-IN") : "never");
+    (token ? "User: " + (member(who) || "not set, disconnect and reconnect") + ". " : "") + "Last sync: " + (synced ? new Date(synced).toLocaleString("en-IN") : "never");
   $("settle").disabled = !token || !balance(data);
 };
 const baseGh = gh;
