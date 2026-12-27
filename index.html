@@ -34,11 +34,11 @@ th,td{padding:6px;border-bottom:1px solid #8886;text-align:left}
 <p hidden><strong id="owes"></strong></p>
 <p id="totals"></p>
 <div class="wrap" hidden><table><thead><tr><th>Date</th><th>Expense detail</th><th>Amount</th><th>Paid by</th><th>Shiva</th><th>Babu</th><th></th></tr></thead><tbody id="rows"></tbody></table></div>
+<table id="recent" style="color:green;font-weight:bold;white-space:normal;font-size:14px"><caption style="text-align:left">Last added</caption><thead style="display:table-header-group"><tr style="display:table-row;border:0"><th>Date</th><th>Expense detail</th><th>Amount</th><th></th></tr></thead><tbody id="recentRows" style="display:table-row-group"></tbody></table>
 <details><summary>More</summary>
 <button id="csv">Download CSV</button>
 <label>Restore from CSV<input id="file" type="file" accept=".csv,text/csv"></label>
 </details>
-<table id="recent" style="color:green;font-weight:bold;white-space:normal;font-size:14px"><caption style="text-align:left">Last added</caption><thead style="display:table-header-group"><tr style="display:table-row;border:0"><th>Date</th><th>Expense detail</th><th>Amount</th><th></th></tr></thead><tbody id="recentRows" style="display:table-row-group"></tbody></table>
 <script>
 const $ = id => document.getElementById(id);
 const KEY = "split-entries", TKEY = "split-token";
