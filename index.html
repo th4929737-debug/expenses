@@ -146,6 +146,7 @@ function button(text, fn) {
 }
 function render() {
   $("status").textContent = token && !problem ? "Connected to git" : "";
+  $("token").disabled = $("connect").disabled = !!token; $("disconnect").disabled = !token; $("refresh").disabled = true;
   const m = "", s = $("search").value.toLowerCase();
   const inMonth = data.filter(d => !m || d.date.startsWith(m));
   const list = inMonth.filter(d => d.name.toLowerCase().includes(s)).sort((a, b) => b.date.localeCompare(a.date));
