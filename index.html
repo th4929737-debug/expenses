@@ -2,7 +2,7 @@
 <html lang="en"><head>
 <meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1">
 <meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'unsafe-inline'; style-src 'unsafe-inline'; connect-src https://api.github.com">
-<title>Shiva and Babu expenses</title>
+<title>Expenses</title>
 <style>
 :root{color-scheme:light dark}
 body{max-width:640px;margin:auto;padding:12px;font:16px system-ui,sans-serif}
@@ -13,7 +13,7 @@ button{padding:8px 12px;margin:2px;font:inherit}
 th,td{padding:6px;border-bottom:1px solid #8886;text-align:left}
 .wrap th:nth-child(4),.wrap td:nth-child(4){display:none}
 </style></head><body>
-<h1>Shiva and Babu expenses</h1>
+<h1>Expenses</h1>
 <div id="conn"><p id="status" style="color:green;font-weight:bold;font-size:14px"></p>
 <label>GitHub token<input id="token" type="password" autocomplete="off"></label>
 <button id="connect">Connect</button><button id="disconnect">Disconnect</button><button id="refresh">Refresh</button>
@@ -41,7 +41,7 @@ const API = "https://api.github.com/repos/th4929737-debug/split-data";
 const paise = v => Math.round(Number(v) * 100);
 const show = p => (p / 100).toFixed(2);
 const uid = () => Date.now().toString(36) + Math.random().toString(36).slice(2, 8);
-const fix = d => ({ ...d, id: d.id || uid(), date: d.date || "", paidBy: d.paidBy || "" });
+const fix = d => ({ ...d, id: d.id || uid(), date: d.date || "", paidBy: d.paidBy || "Shiva" });
 let data = [], token = "", editing = null, last = null, busy = false;
 try { data = (JSON.parse(localStorage.getItem(KEY)) || []).map(fix); token = localStorage.getItem(TKEY) || ""; } catch (e) {}
 
