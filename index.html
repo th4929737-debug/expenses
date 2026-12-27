@@ -13,7 +13,7 @@ button{padding:8px 12px;margin:2px;font:inherit}
 th,td{padding:6px;border-bottom:1px solid #8886;text-align:left}
 </style></head><body>
 <h1>Shiva and Babu expenses</h1>
-<div id="conn"><p id="status"></p>
+<div id="conn"><p id="status" style="color:green;font-weight:bold;font-size:14px"></p>
 <label>GitHub token<input id="token" type="password" autocomplete="off"></label>
 <button id="connect">Connect</button><button id="disconnect">Disconnect</button><button id="refresh">Refresh</button>
 </div>
@@ -145,7 +145,7 @@ function button(text, fn) {
   b.textContent = text; b.onclick = fn; return b;
 }
 function render() {
-  $("status").textContent = token ? "GitHub saving is on" : "";
+  $("status").textContent = token && !problem ? "Connected to git" : "";
   const m = "", s = $("search").value.toLowerCase();
   const inMonth = data.filter(d => !m || d.date.startsWith(m));
   const list = inMonth.filter(d => d.name.toLowerCase().includes(s)).sort((a, b) => b.date.localeCompare(a.date));
