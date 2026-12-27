@@ -13,10 +13,10 @@ button{padding:8px 12px;margin:2px;font:inherit}
 th,td{padding:6px;border-bottom:1px solid #8886;text-align:left}
 </style></head><body>
 <h1>Shiva and Babu expenses</h1>
-<details><summary id="status">This phone only</summary>
+<div id="conn"><p id="status"></p>
 <label>GitHub token<input id="token" type="password" autocomplete="off"></label>
 <button id="connect">Connect</button><button id="disconnect">Disconnect</button><button id="refresh">Refresh</button>
-</details>
+</div>
 <form id="f">
 <label>Date<input id="date" type="date" required></label>
 <label>Data name<input id="name" required></label>
@@ -145,7 +145,7 @@ function button(text, fn) {
   b.textContent = text; b.onclick = fn; return b;
 }
 function render() {
-  $("status").textContent = token ? "GitHub saving is on" : "This phone only";
+  $("status").textContent = token ? "GitHub saving is on" : "";
   const m = "", s = $("search").value.toLowerCase();
   const inMonth = data.filter(d => !m || d.date.startsWith(m));
   const list = inMonth.filter(d => d.name.toLowerCase().includes(s)).sort((a, b) => b.date.localeCompare(a.date));
@@ -254,7 +254,7 @@ thead{display:none}table,tbody,tr,td{display:block}.wrap td{border:0;padding:2px
 .wrap tr{border:1px solid #8886;border-radius:8px;margin:8px 0;padding:6px}
 td:nth-child(1)::before{content:"Date: "}td:nth-child(2)::before{content:"Name: "}td:nth-child(3)::before{content:"Amount: "}
 td:nth-child(4)::before{content:"Paid by: "}td:nth-child(5)::before{content:"Shiva: "}td:nth-child(6)::before{content:"Babu: "}}</style>`);
-$("status").closest("details").insertAdjacentHTML("afterend", '<p id="sync"></p>');
+$("status").closest("div").insertAdjacentHTML("afterend", '<p id="sync"></p>');
 $("owes").insertAdjacentHTML("afterend", '<button type="button" id="settle">Settle up</button>');
 let synced = "", problem = "";
 try { synced = localStorage.getItem("split-sync") || ""; } catch (e) {}
