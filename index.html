@@ -27,7 +27,6 @@ th,td{padding:6px;border-bottom:1px solid #8886;text-align:left}
 <label>Babu<input id="babu" type="number" min="0" step="0.01" required></label>
 <button id="saveBtn">Save entry</button><button type="button" id="cancel" hidden>Cancel edit</button>
 </form>
-<label>Month<input id="month" type="month"></label>
 <label>Search name<input id="search" type="search"></label>
 <p><strong id="owes"></strong></p>
 <p id="totals"></p>
@@ -147,7 +146,7 @@ function button(text, fn) {
 }
 function render() {
   $("status").textContent = token ? "GitHub saving is on" : "This phone only";
-  const m = $("month").value, s = $("search").value.toLowerCase();
+  const m = "", s = $("search").value.toLowerCase();
   const inMonth = data.filter(d => !m || d.date.startsWith(m));
   const list = inMonth.filter(d => d.name.toLowerCase().includes(s)).sort((a, b) => b.date.localeCompare(a.date));
   $("rows").textContent = "";
@@ -181,7 +180,7 @@ function render() {
   const unknown = inMonth.filter(d => !d.paidBy).length;
   $("owes").textContent = (net > 0 ? "Babu owes Shiva " + show(net) : net < 0 ? "Shiva owes Babu " + show(-net) : "Nothing owed") + (unknown ? " (" + unknown + " without Paid by not counted)" : "");
 }
-$("month").oninput = $("search").oninput = render;
+$("search").oninput = render;
 
 $("f").onsubmit = e => {
   e.preventDefault(); calc(last);
