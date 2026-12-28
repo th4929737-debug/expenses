@@ -18,6 +18,7 @@ body.on h1{display:inline-block;vertical-align:middle;font-size:18px;margin:0 6p
 body.on #conn{display:inline-block;vertical-align:middle}
 body.on #status{font-size:13px!important}
 body.on #sync{font-size:12px;margin:6px 0}
+body #recent{display:table}
 </style></head><body>
 <h1>Expenses</h1>
 <div id="conn"><p id="status" style="color:green;font-weight:bold;font-size:28px;display:inline;vertical-align:middle;margin-right:0"></p>
@@ -28,10 +29,10 @@ body.on #sync{font-size:12px;margin:6px 0}
 <label>Date<span style="display:block;position:relative"><input id="dateText" readonly tabindex="-1"><input id="date" type="date" required style="position:absolute;left:0;top:0;height:100%;opacity:0"></span></label>
 <label>Expense detail<input id="name" required></label>
 <label style="display:none">Paid by<select id="paidBy"><option>Shiva</option><option>Babu</option></select></label>
-<div style="display:flex;align-items:flex-end;gap:4px"><label style="width:50%">Amount<input id="amount" type="number" inputmode="numeric" min="0.01" step="0.01" required></label><button id="saveBtn" style="margin-bottom:8px">Save entry</button><button type="button" id="cancel" style="margin-bottom:8px" hidden>Cancel edit</button></div>
+<div style="display:flex;align-items:flex-end;gap:4px"><label style="width:50%">Amount<input id="amount" type="number" inputmode="numeric" min="0.01" step="0.01" required></label><button id="saveBtn" style="margin-bottom:8px">Save entry</button><button type="button" id="cancel" style="margin-bottom:8px" hidden>Cancel</button></div>
 <div id="shares" hidden><label style="display:none">Split?<select id="split"><option value="yes">Yes</option><option value="no">No</option></select></label>
-<label>PrimaryMember<input id="shiva" type="number" min="0" step="0.01" required></label>
-<label>SecondaryMember<input id="babu" type="number" min="0" step="0.01" required></label></div>
+<label>Siva<input id="shiva" type="number" min="0" step="0.01" required></label>
+<label>Babu<input id="babu" type="number" min="0" step="0.01" required></label></div>
 <p id="saved" style="color:green;font-weight:bold"></p>
 </form>
 <label style="display:none">Search expense<input id="search" type="search"></label>
@@ -49,6 +50,7 @@ const KEY = "split-entries", TKEY = "split-token";
 const API = "https://api.github.com/repos/th4929737-debug/split-data";
 const paise = v => Math.round(Number(v) * 100);
 const show = p => (p / 100).toFixed(2);
+const num = p => String(p / 100);
 const uid = () => Date.now().toString(36) + Math.random().toString(36).slice(2, 8);
 const fix = d => ({ ...d, id: d.id || uid(), date: d.date || "", paidBy: d.paidBy || "Shiva" });
 let who = "";
@@ -134,9 +136,9 @@ function calc(source) {
   const total = paise($("amount").value);
   if (yes) {
     const half = Math.round(total / 2);
-    $("shiva").value = show(half); $("babu").value = show(total - half);
+    $("shiva").value = num(half); $("babu").value = num(total - half);
   } else if (source) {
-    $(source === "shiva" ? "babu" : "shiva").value = $(source).value === "" ? "" : show(total - paise($(source).value));
+    $(source === "shiva" ? "babu" : "shiva").value = $(source).value === "" ? "" : num(total - paise($(source).value));
   }
 }
 $("shiva").oninput = () => { $("split").value = "no"; calc(last = "shiva"); };
@@ -153,11 +155,11 @@ const member = n => n === "Shiva" ? "Siva" : n === "Babu" ? "Babu" : "";
 function startEdit(d) {
   editing = d.id; $("saved").textContent = "";
   ["date", "name", "split"].forEach(k => $(k).value = d[k]);
-  ["amount", "shiva", "babu"].forEach(k => $(k).value = show(d[k]));
+  ["amount", "shiva", "babu"].forEach(k => $(k).value = num(d[k]));
   $("shiva").readOnly = $("babu").readOnly = false;
   last = d.split === "no" ? (d.babu === 0 ? "babu" : "shiva") : null;
   $("shares").hidden = false; showDate();
-  $("saveBtn").textContent = "Save changes"; $("cancel").hidden = false; $("f").scrollIntoView();
+  $("saveBtn").textContent = "Save"; $("cancel").hidden = false; $("f").scrollIntoView();
 }
 function reset() {
   $("shares").hidden = true;
@@ -189,10 +191,10 @@ function render() {
     tr.insertCell().append(button("Edit", () => {
       if (d.split === "settle") return alert("To change a settlement, delete it and settle again."); editing = d.id;
       ["date", "name", "paidBy", "split"].forEach(k => $(k).value = d[k]);
-      ["amount", "shiva", "babu"].forEach(k => $(k).value = show(d[k]));
+      ["amount", "shiva", "babu"].forEach(k => $(k).value = num(d[k]));
       $("shiva").readOnly = $("babu").readOnly = d.split === "yes";
       last = d.split === "no" ? "shiva" : null; showDate();
-      $("saveBtn").textContent = "Save changes"; $("cancel").hidden = false; $("f").scrollIntoView();
+      $("saveBtn").textContent = "Save"; $("cancel").hidden = false; $("f").scrollIntoView();
     }), button("Delete", () => {
       if (!confirm("Delete " + d.name + "?")) return;
       run(async () => {
@@ -206,7 +208,7 @@ function render() {
 $("recentRows").textContent = "";
 data.filter(d => d.split !== "settle").slice(-20).reverse().forEach(d => {
   const tr = $("recentRows").insertRow(); tr.style.cssText = "display:table-row;border:0";
-  [fmt(d.date), d.name, show(d.amount), member(d.addedBy)].forEach(v => { const c = tr.insertCell(); c.textContent = v; c.style.display = "table-cell"; });
+  [fmt(d.date), d.name, num(d.amount), member(d.addedBy)].forEach(v => { const c = tr.insertCell(); c.textContent = v; c.style.display = "table-cell"; });
   const del = button("Delete", () => {
     if (!confirm("Delete " + d.name + "?")) return;
     run(async () => {
@@ -220,7 +222,7 @@ data.filter(d => d.split !== "settle").slice(-20).reverse().forEach(d => {
   cell.append(edit, del);
 });
 [...$("f").elements, $("file"), ...document.querySelectorAll("#rows button")].forEach(el => el.disabled = !token);
-  $("totals").textContent = "Total " + Math.trunc(A / 100) + ", Siva " + Math.trunc(S / 100) + ", Babu " + Math.trunc(B / 100);
+  $("totals").textContent = "Total " + num(A) + ", Siva " + num(S) + ", Babu " + num(B);
   // Positive means Babu owes Shiva
   const net = inMonth.reduce((n, d) => n + (d.paidBy === "Shiva" ? d.babu : d.paidBy === "Babu" ? -d.shiva : 0), 0);
   const unknown = inMonth.filter(d => !d.paidBy).length;
@@ -231,7 +233,7 @@ $("search").oninput = render;
 $("f").onsubmit = e => {
   e.preventDefault(); if (!editing) $("split").value = "yes"; calc(last);
   const d = { id: editing || uid(), date: $("date").value, name: $("name").value.trim(), amount: paise($("amount").value), split: $("split").value, shiva: paise($("shiva").value), babu: paise($("babu").value), paidBy: "Shiva", addedBy: who };
-  if (!d.name || d.shiva < 0 || d.babu < 0 || d.shiva + d.babu !== d.amount) return alert("Enter the expense detail. PrimaryMember + SecondaryMember must equal the amount.");
+  if (!d.name || d.shiva < 0 || d.babu < 0 || d.shiva + d.babu !== d.amount) return alert("Enter the expense detail. Siva + Babu must equal the amount.");
   const isEdit = !!editing;
   if (isEdit && !confirm("Save changes to " + d.name + "?")) return;
   run(async () => {
