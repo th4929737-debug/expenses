@@ -543,4 +543,14 @@ table.xp td:nth-child(4) button { padding:4px 7px; margin:0 1px; font-size:13px;
 })();
 </script>
 <!-- update37-end -->
+
+<!-- update38-start -->
+<script>
+document.querySelectorAll('button, input[type=submit]').forEach(function (b) {
+  if ((b.textContent || b.value).trim() !== 'Save entry') return;
+  var s = { background: '#ffd600', color: '#000', border: '2px solid #b59500', 'border-radius': '6px', 'font-weight': 'bold' };
+  for (var k in s) b.style.setProperty(k, s[k], 'important');
+});
+</script>
+<!-- update38-end -->
 </body></html>
