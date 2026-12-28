@@ -502,4 +502,45 @@ table.xp td:nth-child(4) button { padding:4px 7px; margin:0 1px; font-size:13px;
 })();
 </script>
 <!-- update36-end -->
+
+<!-- update37-start -->
+<script>
+(function () {
+  var save = Array.prototype.find.call(document.querySelectorAll('button, input[type=submit]'), function (b) {
+    return (b.textContent || b.value).trim() === 'Save entry';
+  });
+  if (!save) return;
+
+  // search outwards from Save entry, so the edit popup is left alone
+  var label, box = save;
+  while (!label && (box = box.parentElement)) {
+    label = Array.prototype.find.call(box.querySelectorAll('label'), function (l) {
+      return /^Date\b/.test(l.textContent.trim()) && !l.closest('dialog');
+    });
+  }
+  if (!label) return;
+
+  var parts = [label];
+  if (!label.querySelector('input')) parts.push(label.control || label.nextElementSibling);
+  parts = parts.filter(Boolean);
+  parts.forEach(function (el) { el.style.setProperty('display', 'none', 'important'); });
+
+  // always save with today's date, even if the page was left open overnight
+  function setToday() {
+    var d = new Date();
+    var today = d.getFullYear() + '-' + ('0' + (d.getMonth() + 1)).slice(-2) + '-' + ('0' + d.getDate()).slice(-2);
+    parts.forEach(function (el) {
+      var input = el.matches('input[type=date]') ? el : el.querySelector('input[type=date]');
+      if (!input) return;
+      input.value = today;
+      input.dispatchEvent(new Event('input', { bubbles: true }));
+      input.dispatchEvent(new Event('change', { bubbles: true }));
+    });
+  }
+  setToday();
+  window.addEventListener('click', function (e) { if (save.contains(e.target)) setToday(); }, true);
+  window.addEventListener('submit', setToday, true);
+})();
+</script>
+<!-- update37-end -->
 </body></html>
