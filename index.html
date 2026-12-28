@@ -28,7 +28,9 @@ body #recent{display:table}
 #editBox #shares:not([hidden]){order:1;display:flex;gap:8px}
 #editBox #shares label{flex:1}
 #editBox .btns{order:2}
-#editBox #saved{order:3;margin:0}
+#editBox #saved{order:3;margin:8px 0 0}
+#editBox.saving form{pointer-events:none}
+#editBox.saving label,#editBox.saving #cancel{opacity:.6}
 #editBox #saveBtn{background:#8b4513;color:#fff;border:1px solid #8b4513;border-radius:4px}
 </style></head><body>
 <h1>Expenses</h1>
@@ -181,8 +183,9 @@ function openEdit() {
 }
 function closeEdit() {
   const box = $("editBox");
-  if (!box.open) return;
-  $("home").append($("f")); $("home").style.minHeight = ""; box.close();
+  if ($("f").parentElement !== box) return;
+  $("home").append($("f")); $("home").style.minHeight = "";
+  if (box.open) box.close();
 }
 function reset() {
   closeEdit();
@@ -193,7 +196,7 @@ function reset() {
   $("saveBtn").textContent = "Save entry"; $("cancel").hidden = true; calc(); showDate();
 }
 $("cancel").onclick = reset;
-$("editBox").oncancel = e => { e.preventDefault(); reset(); };
+$("editBox").oncancel = e => { e.preventDefault(); if (!busy) reset(); };
 $("editBox").onclose = () => { if (!$("editBox").open && editing) reset(); };
 $("f").addEventListener("input", () => { $("saved").textContent = ""; });
 
@@ -263,13 +266,30 @@ $("f").onsubmit = e => {
   const isEdit = !!editing;
   if (isEdit && !confirm("Save changes to " + d.name + "?")) return;
   run(async () => {
-    await change(l => {
-      if (!isEdit) return l.concat(d);
-      if (!l.some(x => x.id === d.id)) throw new Error("This record was deleted on another phone");
-      return l.map(x => x.id === d.id ? { ...d, addedBy: x.addedBy || "" } : x);
-    }, (isEdit ? "Edited " : "Added ") + d.name + " " + show(d.amount));
-    reset();
-    $("saved").textContent = "Saved ✓";
+    const box = $("editBox"), info = d.name + " " + num(d.amount) + " (Siva " + num(d.shiva) + ", Babu " + num(d.babu) + ")";
+    if (isEdit) {
+      box.classList.add("saving");
+      $("saveBtn").textContent = "Saving…";
+      $("saved").textContent = "Saving, please wait… " + info;
+    }
+    try {
+      await change(l => {
+        if (!isEdit) return l.concat(d);
+        if (!l.some(x => x.id === d.id)) throw new Error("This record was deleted on another phone");
+        return l.map(x => x.id === d.id ? { ...d, addedBy: x.addedBy || "" } : x);
+      }, (isEdit ? "Edited " : "Added ") + d.name + " " + show(d.amount));
+      if (isEdit) {
+        render();
+        $("saveBtn").textContent = "Saved ✓";
+        $("saved").textContent = "Saved ✓ " + info;
+        await new Promise(done => setTimeout(done, 1200));
+      }
+      reset();
+      $("saved").textContent = "Saved ✓";
+    } catch (e) {
+      if (isEdit) { $("saveBtn").textContent = "Save"; $("saved").textContent = ""; }
+      throw e;
+    } finally { box.classList.remove("saving"); }
   });
 };
 
