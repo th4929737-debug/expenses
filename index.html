@@ -251,7 +251,7 @@ data.filter(d => d.split !== "settle").slice(-20).reverse().forEach(d => {
   cell.append(edit, del);
 });
 [...$("f").elements, $("file"), ...document.querySelectorAll("#rows button")].forEach(el => el.disabled = !token);
-  $("totals").textContent = "Total " + num(A) + ", Siva " + num(S) + ", Babu " + num(B);
+  $("totals").innerHTML = '<strong style="display:block;font-size:20px;color:#0b3d91;color:light-dark(#0b3d91,#8ab4ff)">Total expense: Rs.' + num(A) + "</strong>Siva: " + num(S) + " &emsp; Babu: " + num(B);
   // Positive means Babu owes Shiva
   const net = inMonth.reduce((n, d) => n + (d.paidBy === "Shiva" ? d.babu : d.paidBy === "Babu" ? -d.shiva : 0), 0);
   const unknown = inMonth.filter(d => !d.paidBy).length;
@@ -335,7 +335,7 @@ $("connect").onclick = () => {
     } catch (e) { token = old; who = oldWho; throw e; }
   });
 };
-$("disconnect").onclick = () => { token = ""; data = []; try { localStorage.removeItem(TKEY); localStorage.removeItem(KEY); } catch (e) {} reset(); render(); };
+$("disconnect").onclick = () => { if (!confirm("Disconnect this phone? You will need the token to connect again.")) return; token = ""; data = []; try { localStorage.removeItem(TKEY); localStorage.removeItem(KEY); } catch (e) {} reset(); render(); };
 const refresh = () => token && run(async () => { data = (await pull()).list; cache(); });
 $("refresh").onclick = refresh;
 
