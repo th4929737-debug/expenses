@@ -168,6 +168,29 @@ const fmt = v => { const [y, m, d] = v.split("-"); return d ? d + "-" + "Jan Feb
 const showDate = () => { $("dateText").value = fmt($("date").value); };
 $("date").oninput = $("date").onchange = showDate;
 $("date").onclick = () => { try { $("date").showPicker(); } catch (e) {} };
+// Each ID starts with the time the entry was created
+const addedAt = id => {
+  const t = new Date(parseInt(String(id).slice(0, 8), 36));
+  if (!(t.getFullYear() >= 2024 && t.getFullYear() <= 2050)) return "";
+  const [day, time] = stamp(t).split(", ");
+  return day + "\n" + time.replace(/:\d\d(?= )/, "");
+};
+// "Saved & Synced" counts down from 60 seconds, then disappears
+let savedTimer;
+function showSaved() {
+  clearInterval(savedTimer);
+  const end = Date.now() + 60000;
+  let shown = "";
+  const tick = () => {
+    if (shown && $("saved").textContent !== shown) return clearInterval(savedTimer);
+    const left = Math.ceil((end - Date.now()) / 1000);
+    shown = left > 0 ? "Saved & Synced ✓ " + left + "s" : "";
+    $("saved").textContent = shown;
+    if (left <= 0) clearInterval(savedTimer);
+  };
+  tick();
+  savedTimer = setInterval(tick, 250);
+}
 const member = n => n === "Shiva" ? "Siva" : n === "Babu" ? "Babu" : "";
 function startEdit(d) {
   editing = d.id; $("saved").textContent = "";
@@ -201,7 +224,6 @@ function reset() {
 $("cancel").onclick = reset;
 $("editBox").oncancel = e => { e.preventDefault(); if (!busy) reset(); };
 $("editBox").onclose = () => { if (!$("editBox").open && editing) reset(); };
-$("f").addEventListener("input", () => { $("saved").textContent = ""; });
 
 function button(text, fn) {
   const b = document.createElement("button");
@@ -240,7 +262,7 @@ function render() {
 $("recentRows").textContent = "";
 data.filter(d => d.split !== "settle").reverse().forEach(d => {
   const tr = $("recentRows").insertRow(); tr.style.cssText = "display:table-row;border:0";
-  [member(d.addedBy), d.name, num(d.amount)].forEach((v, i) => { const c = tr.insertCell(); c.textContent = v; c.style.display = "table-cell"; if (i === 1) c.style.overflowWrap = "anywhere"; });
+  [[addedAt(d.id), member(d.addedBy)].filter(Boolean).join("\n"), d.name, num(d.amount)].forEach((v, i) => { const c = tr.insertCell(); c.textContent = v; c.style.display = "table-cell"; if (i === 1) c.style.overflowWrap = "anywhere"; if (i === 0) c.style.whiteSpace = "pre"; });
   const del = button("Delete", () => {
     if (!confirm("Delete " + d.name + "?")) return;
     run(async () => {
@@ -269,6 +291,7 @@ $("f").onsubmit = e => {
   const isEdit = !!editing;
   if (isEdit && !confirm("Save changes to " + d.name + "?")) return;
   run(async () => {
+    $("saved").textContent = "";
     const box = $("editBox"), info = d.name + " " + num(d.amount) + " (Siva " + num(d.shiva) + ", Babu " + num(d.babu) + ")";
     if (isEdit) {
       box.classList.add("saving");
@@ -284,11 +307,11 @@ $("f").onsubmit = e => {
       if (isEdit) {
         render();
         $("saveBtn").textContent = "Saved ✓";
-        $("saved").textContent = "Saved ✓ " + info;
+        $("saved").textContent = "Saved & Synced ✓ " + info;
         await new Promise(done => setTimeout(done, 1200));
       }
       reset();
-      $("saved").textContent = "Saved ✓";
+      showSaved();
     } catch (e) {
       if (isEdit) { $("saveBtn").textContent = "Save"; $("saved").textContent = ""; }
       throw e;
