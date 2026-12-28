@@ -416,4 +416,56 @@ $("settle").onclick = () => {
 $("search").oninput = render;
 document.addEventListener("visibilitychange", () => { if (!document.hidden && !editing) refresh(); });
 cache(); reset(); render(); refresh();
-</script></body></html>
+</script>
+<!-- update35-start -->
+<script>
+(function () {
+  // Button label: Delete -> Delt
+  function relabel() {
+    document.querySelectorAll('button').forEach(function (b) {
+      if (b.textContent.trim() === 'Delete') b.textContent = 'Delt';
+    });
+  }
+  new MutationObserver(relabel).observe(document.body, { childList: true, subtree: true });
+  relabel();
+
+  // Green popup
+  var box = document.createElement('div');
+  box.setAttribute('role', 'status');
+  box.setAttribute('popover', 'manual');
+  box.style.cssText = 'position:fixed;inset:auto;left:50%;bottom:24px;transform:translateX(-50%);' +
+    'margin:0;border:0;border-radius:8px;padding:12px 20px;background:#2e7d1e;color:#fff;' +
+    'font-weight:bold;max-width:90%;width:max-content;z-index:9999;display:none';
+  document.body.appendChild(box);
+  var timer;
+  function toast(text) {
+    clearTimeout(timer);
+    box.textContent = text;
+    box.style.display = 'block';
+    // popover keeps it above the edit popup
+    if (box.showPopover) { try { box.hidePopover(); box.showPopover(); } catch (e) {} }
+    timer = setTimeout(function () {
+      if (box.hidePopover) { try { box.hidePopover(); } catch (e) {} }
+      box.style.display = 'none';
+    }, 2000);
+  }
+
+  // Show it only after GitHub confirms the save
+  var realFetch = window.fetch;
+  window.fetch = function (url, opts) {
+    var word = '';
+    try {
+      if (opts && opts.method === 'PUT' && String(url).indexOf('/split-data/contents/') > -1) {
+        word = JSON.parse(opts.body).message.split(' ')[0];
+      }
+    } catch (e) {}
+    var result = realFetch.apply(this, arguments);
+    if (word === 'Added' || word === 'Edited' || word === 'Deleted') {
+      result.then(function (r) { if (r.ok) toast(word + ' \u2713'); }, function () {});
+    }
+    return result;
+  };
+})();
+</script>
+<!-- update35-end -->
+</body></html>
