@@ -146,7 +146,7 @@ const fmt = v => { const [y, m, d] = v.split("-"); return d ? d + "-" + "Jan Feb
 const showDate = () => { $("dateText").value = fmt($("date").value); };
 $("date").oninput = $("date").onchange = showDate;
 $("date").onclick = () => { try { $("date").showPicker(); } catch (e) {} };
-const member = n => n === "Shiva" ? "PrimaryMember" : n === "Babu" ? "SecondaryMember" : "";
+const member = n => n === "Shiva" ? "Siva" : n === "Babu" ? "Babu" : "";
 function startEdit(d) {
   editing = d.id; $("saved").textContent = "";
   ["date", "name", "split"].forEach(k => $(k).value = d[k]);
@@ -203,7 +203,7 @@ function render() {
 $("recentRows").textContent = "";
 data.filter(d => d.split !== "settle").slice(-20).reverse().forEach(d => {
   const tr = $("recentRows").insertRow(); tr.style.cssText = "display:table-row;border:0";
-  [fmt(d.date), d.name, show(d.amount), member(d.addedBy).replace("Member", "")].forEach(v => { const c = tr.insertCell(); c.textContent = v; c.style.display = "table-cell"; });
+  [fmt(d.date), d.name, show(d.amount), member(d.addedBy)].forEach(v => { const c = tr.insertCell(); c.textContent = v; c.style.display = "table-cell"; });
   const del = button("Delete", () => {
     if (!confirm("Delete " + d.name + "?")) return;
     run(async () => {
