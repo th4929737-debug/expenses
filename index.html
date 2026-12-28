@@ -53,7 +53,7 @@ body #recent{display:table}
 <p hidden><strong id="owes"></strong></p>
 <p id="totals"></p>
 <div class="wrap" hidden><table><thead><tr><th>Date</th><th>Expense detail</th><th>Amount</th><th>Paid by</th><th>Shiva</th><th>Babu</th><th></th></tr></thead><tbody id="rows"></tbody></table></div>
-<div style="overflow-x:auto"><table id="recent" style="color:green;font-weight:bold;white-space:normal;font-size:13px"><caption style="text-align:left">Last added</caption><thead style="display:table-header-group"><tr style="display:table-row;border:0"><th>Date</th><th>Expense detail</th><th>Amount</th><th>Added by</th><th></th></tr></thead><tbody id="recentRows" style="display:table-row-group"></tbody></table></div>
+<div style="overflow-x:auto"><table id="recent" style="color:green;font-weight:bold;white-space:normal;font-size:13px"><caption style="text-align:left">All entries</caption><thead style="display:table-header-group"><tr style="display:table-row;border:0"><th>Last added</th><th>Expense detail</th><th>Amount</th><th></th></tr></thead><tbody id="recentRows" style="display:table-row-group"></tbody></table></div>
 <details><summary>More</summary>
 <button id="csv">Download CSV</button>
 <label>Restore from CSV<input id="file" type="file" accept=".csv,text/csv"></label>
@@ -165,6 +165,13 @@ const fmt = v => { const [y, m, d] = v.split("-"); return d ? d + "-" + "Jan Feb
 const showDate = () => { $("dateText").value = fmt($("date").value); };
 $("date").oninput = $("date").onchange = showDate;
 $("date").onclick = () => { try { $("date").showPicker(); } catch (e) {} };
+// Each ID starts with the time the entry was created
+const addedAt = id => {
+  const t = new Date(parseInt(String(id).slice(0, 8), 36));
+  if (!(t.getFullYear() >= 2024 && t.getFullYear() <= 2050)) return "";
+  const [day, time] = stamp(t).split(", ");
+  return day + "\n" + time.replace(/:\d\d(?= )/, "");
+};
 const member = n => n === "Shiva" ? "Siva" : n === "Babu" ? "Babu" : "";
 function startEdit(d) {
   editing = d.id; $("saved").textContent = "";
@@ -235,9 +242,9 @@ function render() {
     }));
   });
 $("recentRows").textContent = "";
-data.filter(d => d.split !== "settle").slice(-20).reverse().forEach(d => {
+data.filter(d => d.split !== "settle").reverse().forEach(d => {
   const tr = $("recentRows").insertRow(); tr.style.cssText = "display:table-row;border:0";
-  [fmt(d.date), d.name, num(d.amount), member(d.addedBy)].forEach(v => { const c = tr.insertCell(); c.textContent = v; c.style.display = "table-cell"; });
+  [[addedAt(d.id), member(d.addedBy)].filter(Boolean).join("\n"), d.name, num(d.amount)].forEach((v, i) => { const c = tr.insertCell(); c.textContent = v; c.style.display = "table-cell"; if (i === 1) c.style.overflowWrap = "anywhere"; if (i === 0) c.style.whiteSpace = "pre"; });
   const del = button("Delete", () => {
     if (!confirm("Delete " + d.name + "?")) return;
     run(async () => {
