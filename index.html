@@ -553,4 +553,19 @@ document.querySelectorAll('button, input[type=submit]').forEach(function (b) {
 });
 </script>
 <!-- update38-end -->
+
+<!-- update39-start -->
+<script>
+(function () {
+  document.title = 'Our Expenses';
+  // only text that is exactly "Expenses", so entries and totals are left alone
+  var walk = document.createTreeWalker(document.body, NodeFilter.SHOW_TEXT), n;
+  while ((n = walk.nextNode())) {
+    if (n.nodeValue.trim() === 'Expenses' && !n.parentElement.closest('table, script, style')) {
+      n.nodeValue = 'Our Expenses';
+    }
+  }
+})();
+</script>
+<!-- update39-end -->
 </body></html>
