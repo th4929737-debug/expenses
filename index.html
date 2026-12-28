@@ -21,6 +21,7 @@ body.on #sync{font-size:12px;margin:6px 0}
 body #recent{display:table;border-collapse:collapse}
 body #recent th,body #recent td{border:1px solid #008000;padding:6px 5px;text-align:left}
 body #recent th{background:#00800022}
+body #recent th:nth-child(3),body #recent td:nth-child(3){text-align:right}
 body #recent td:last-child{white-space:nowrap}
 #editBox{box-sizing:border-box;width:calc(100% - 24px);max-width:420px;border:4px solid #8b4513;border-radius:12px;padding:12px}
 #editBox::backdrop{background:#0009}
@@ -172,8 +173,7 @@ $("date").onclick = () => { try { $("date").showPicker(); } catch (e) {} };
 const addedAt = id => {
   const t = new Date(parseInt(String(id).slice(0, 8), 36));
   if (!(t.getFullYear() >= 2024 && t.getFullYear() <= 2050)) return "";
-  const [day, time] = stamp(t).split(", ");
-  return day + "\n" + time.replace(/:\d\d(?= )/, "");
+  return stamp(t).split(", ")[0] + "\n" + [t.getHours(), t.getMinutes()].map(n => String(n).padStart(2, "0")).join(":");
 };
 // "Saved & Synced" counts down from 60 seconds, then disappears
 let savedTimer;
@@ -262,7 +262,7 @@ function render() {
 $("recentRows").textContent = "";
 data.filter(d => d.split !== "settle").reverse().forEach(d => {
   const tr = $("recentRows").insertRow(); tr.style.cssText = "display:table-row;border:0";
-  [[addedAt(d.id), member(d.addedBy)].filter(Boolean).join("\n"), d.name, num(d.amount)].forEach((v, i) => { const c = tr.insertCell(); c.textContent = v; c.style.display = "table-cell"; if (i === 1) c.style.overflowWrap = "anywhere"; if (i === 0) c.style.whiteSpace = "pre"; });
+  [[addedAt(d.id), member(d.addedBy)].filter(Boolean).join(" "), d.name, num(d.amount)].forEach((v, i) => { const c = tr.insertCell(); c.textContent = v; c.style.display = "table-cell"; if (i === 1) c.style.overflowWrap = "anywhere"; if (i === 0) c.style.whiteSpace = "pre"; });
   const del = button("Delete", () => {
     if (!confirm("Delete " + d.name + "?")) return;
     run(async () => {
