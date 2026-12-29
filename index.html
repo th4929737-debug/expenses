@@ -745,7 +745,7 @@ details { margin-top:16px; }
       });
       rows.sort(function (a, b) { return new Date(b.t) - new Date(a.t); });
       var table = document.createElement('table');
-      table.appendChild(row('th', ['#', 'Time', 'User', 'Action', 'Detail']));
+      table.appendChild(row('th', ['#', 'Time', 'User', 'Action', 'Actionrow#']));
       rows.slice(0, 100).forEach(function (x, i) {
         table.appendChild(row('td', [i + 1, when(x.t), x.u, x.a, x.d]));
       });
