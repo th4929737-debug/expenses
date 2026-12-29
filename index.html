@@ -729,6 +729,7 @@ details { margin-top:16px; }
     return tr;
   }
   function show() {
+    if (!auth && save.offsetParent !== null) auth = findAuth();
     if (!auth) { box.textContent = 'Connect to see the log'; return; }
     box.textContent = 'Loading log\u2026';
     var token = auth;
@@ -753,6 +754,31 @@ details { margin-top:16px; }
       box.appendChild(table);
     }).catch(function () { box.textContent = 'Could not load the log'; });
   }
+  // update43-fix: read the token this phone saved when connecting
+  function findAuth() {
+    var stores = ['localStorage', 'sessionStorage'];
+    for (var s = 0; s < stores.length; s++) {
+      try {
+        var st = window[stores[s]];
+        for (var i = 0; i < st.length; i++) {
+          var m = String(st.getItem(st.key(i))).match(/(github_pat_[A-Za-z0-9_]+|gh[a-z]_[A-Za-z0-9]+)/);
+          if (m) return 'Bearer ' + m[1];
+        }
+      } catch (e) {}
+    }
+    return '';
+  }
+  setTimeout(function () {
+    var t = findAuth();
+    if (!t || save.offsetParent === null) return;
+    auth = t;
+    if (!logged && userName()) {
+      logged = true;
+      record('login', userName(), t);
+      if (more.open) show();
+    }
+  }, 2500);
+
   more.addEventListener('toggle', function () { if (more.open) show(); });
 })();
 </script>
