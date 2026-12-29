@@ -417,57 +417,6 @@ $("search").oninput = render;
 document.addEventListener("visibilitychange", () => { if (!document.hidden && !editing) refresh(); });
 cache(); reset(); render(); refresh();
 </script>
-<!-- update35-start -->
-<script>
-(function () {
-  // Button label: Delete -> Delt
-  function relabel() {
-    document.querySelectorAll('button').forEach(function (b) {
-      if (b.textContent.trim() === 'Delete') b.textContent = 'Delt';
-    });
-  }
-  new MutationObserver(relabel).observe(document.body, { childList: true, subtree: true });
-  relabel();
-
-  // Green popup
-  var box = document.createElement('div');
-  box.setAttribute('role', 'status');
-  box.setAttribute('popover', 'manual');
-  box.style.cssText = 'position:fixed;inset:auto;left:50%;bottom:24px;transform:translateX(-50%);' +
-    'margin:0;border:0;border-radius:8px;padding:12px 20px;background:#2e7d1e;color:#fff;' +
-    'font-weight:bold;max-width:90%;width:max-content;z-index:9999;display:none';
-  document.body.appendChild(box);
-  var timer;
-  function toast(text) {
-    clearTimeout(timer);
-    box.textContent = text;
-    box.style.display = 'block';
-    // popover keeps it above the edit popup
-    if (box.showPopover) { try { box.hidePopover(); box.showPopover(); } catch (e) {} }
-    timer = setTimeout(function () {
-      if (box.hidePopover) { try { box.hidePopover(); } catch (e) {} }
-      box.style.display = 'none';
-    }, 2000);
-  }
-
-  // Show it only after GitHub confirms the save
-  var realFetch = window.fetch;
-  window.fetch = function (url, opts) {
-    var word = '';
-    try {
-      if (opts && opts.method === 'PUT' && String(url).indexOf('/split-data/contents/') > -1) {
-        word = JSON.parse(opts.body).message.split(' ')[0];
-      }
-    } catch (e) {}
-    var result = realFetch.apply(this, arguments);
-    if (word === 'Added' || word === 'Edited' || word === 'Deleted') {
-      result.then(function (r) { if (r.ok) toast(word + ' \u2713'); }, function () {});
-    }
-    return result;
-  };
-})();
-</script>
-<!-- update35-end -->
 
 <!-- update36-start -->
 <style>
@@ -568,4 +517,101 @@ document.querySelectorAll('button, input[type=submit]').forEach(function (b) {
 })();
 </script>
 <!-- update39-end -->
+
+<!-- update40-start -->
+<style>
+details { margin-top:16px; }
+</style>
+<script>
+(function () {
+  var save = Array.prototype.find.call(document.querySelectorAll('button, input[type=submit]'), function (b) {
+    return (b.textContent || b.value).trim() === 'Save entry';
+  });
+
+  // Delete -> Delt, Amount label -> Amnt
+  function relabel() {
+    document.querySelectorAll('button').forEach(function (b) {
+      if (b.textContent.trim() === 'Delete') b.textContent = 'Delt';
+    });
+    document.querySelectorAll('label').forEach(function (l) {
+      l.childNodes.forEach(function (n) {
+        if (n.nodeType === 3 && n.nodeValue.trim() === 'Amount') n.nodeValue = n.nodeValue.replace('Amount', 'Amnt');
+      });
+    });
+  }
+  new MutationObserver(relabel).observe(document.body, { childList: true, subtree: true });
+  relabel();
+
+  // Big popup, one colour per action
+  var colours = { Added: '#ffeb3b', Edited: '#ff9800', Deleted: '#ff9ec4' };
+  var box = document.createElement('div');
+  box.setAttribute('role', 'status');
+  box.setAttribute('popover', 'manual');
+  box.style.cssText = 'position:fixed;inset:auto;left:50%;bottom:40px;transform:translateX(-50%);' +
+    'margin:0;border:0;border-radius:12px;padding:20px 30px;color:#000;font-size:48px;' +
+    'font-weight:bold;width:max-content;max-width:90%;z-index:9999;display:none';
+  document.body.appendChild(box);
+  var toastTimer;
+  function toast(word) {
+    clearTimeout(toastTimer);
+    box.textContent = word + ' \u2713';
+    box.style.background = colours[word];
+    box.style.display = 'block';
+    if (box.showPopover) { try { box.hidePopover(); box.showPopover(); } catch (e) {} }
+    toastTimer = setTimeout(function () {
+      if (box.hidePopover) { try { box.hidePopover(); } catch (e) {} }
+      box.style.display = 'none';
+    }, 2000);
+  }
+
+  // Lock Save entry while a save is running
+  var pending = 0, locked = false, oldLabel, unlockTimer;
+  function unlockSoon() {
+    clearTimeout(unlockTimer);
+    unlockTimer = setTimeout(function () {
+      if (!locked || pending) return;
+      locked = false;
+      save.disabled = false;
+      save.textContent = oldLabel;
+    }, 600);
+  }
+  window.addEventListener('click', function (e) {
+    if (!save || !save.contains(e.target)) return;
+    if (locked) { e.preventDefault(); e.stopImmediatePropagation(); return; }
+    setTimeout(function () {
+      if (!pending || locked) return; // nothing was sent, e.g. a blank field
+      locked = true;
+      oldLabel = save.textContent;
+      save.textContent = 'Saving\u2026';
+      save.disabled = true;
+    }, 0);
+  }, true);
+
+  function reload() {
+    var b = Array.prototype.find.call(document.querySelectorAll('button'), function (x) {
+      return x.textContent.trim() === 'Refresh';
+    });
+    if (b) b.click();
+  }
+
+  var realFetch = window.fetch;
+  window.fetch = function (url, opts) {
+    if (String(url).indexOf('/split-data/contents/') < 0) return realFetch.apply(this, arguments);
+    var method = ((opts && opts.method) || 'GET').toUpperCase(), word = '';
+    if (method === 'GET') opts = Object.assign({}, opts, { cache: 'no-store' }); // never show old data
+    if (method === 'PUT') {
+      try { word = JSON.parse(opts.body).message.split(' ')[0]; } catch (e) {}
+    }
+    var result = realFetch.call(this, url, opts);
+    pending++;
+    function done() { pending--; unlockSoon(); }
+    result.then(function (r) {
+      done();
+      if (r.ok && colours[word]) { toast(word); setTimeout(reload, 1000); }
+    }, done);
+    return result;
+  };
+})();
+</script>
+<!-- update40-end -->
 </body></html>
