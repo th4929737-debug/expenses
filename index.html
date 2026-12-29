@@ -745,6 +745,7 @@ details { margin-top:16px; }
         if (m) rows.push({ t: c.commit.committer.date, u: m[3], a: words[m[1]], d: m[2] });
       });
       rows.sort(function (a, b) { return new Date(b.t) - new Date(a.t); });
+      rows = rows.filter(function (x) { return new Date(x.t) >= new Date(2026, 11, 29); }); // update45-fix
       rows.forEach(function (x) { if (/^shiva$/i.test(x.u)) x.u = 'Siva'; });
       rows = rows.filter(function (x, i) {
         var p = rows[i + 1];
