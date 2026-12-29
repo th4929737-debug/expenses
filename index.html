@@ -745,6 +745,11 @@ details { margin-top:16px; }
         if (m) rows.push({ t: c.commit.committer.date, u: m[3], a: words[m[1]], d: m[2] });
       });
       rows.sort(function (a, b) { return new Date(b.t) - new Date(a.t); });
+      rows.forEach(function (x) { if (/^shiva$/i.test(x.u)) x.u = 'Siva'; });
+      rows = rows.filter(function (x, i) {
+        var p = rows[i + 1];
+        return !(x.a === 'login' && p && p.a === 'login' && p.u === x.u && new Date(x.t) - new Date(p.t) < 120000);
+      });
       var table = document.createElement('table');
       table.appendChild(row('th', ['#', 'Time', 'User', 'Action', 'Actionrow#']));
       rows.slice(0, 100).forEach(function (x, i) {
@@ -783,4 +788,16 @@ details { margin-top:16px; }
 })();
 </script>
 <!-- update41-end -->
+
+<!-- update44-start -->
+<style>
+/* stop the page's table styles from stacking the log cells */
+#lg table { display:table !important; width:100% !important; min-width:0 !important; }
+#lg tbody { display:table-row-group !important; }
+#lg tr { display:table-row !important; }
+#lg th, #lg td { display:table-cell !important; width:1% !important; min-width:0 !important; float:none !important; text-align:left !important; white-space:nowrap !important; }
+#lg th:last-child, #lg td:last-child { width:auto !important; max-width:30vw !important; overflow:hidden; text-overflow:ellipsis; }
+#lg th::before, #lg td::before, #lg th::after, #lg td::after { content:none !important; }
+</style>
+<!-- update44-end -->
 </body></html>
