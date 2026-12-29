@@ -614,4 +614,147 @@ details { margin-top:16px; }
 })();
 </script>
 <!-- update40-end -->
+
+<!-- update41-start -->
+<style>
+#lg { margin-top:10px; overflow-x:auto; font-size:10px; }
+#lg table { width:100%; border-collapse:collapse; color:#444; font-weight:normal; }
+#lg th, #lg td { border:1px solid #bbb; padding:2px 3px !important; white-space:nowrap; text-align:left; font-size:10px; }
+#lg td:last-child { max-width:30vw; overflow:hidden; text-overflow:ellipsis; }
+</style>
+<script>
+(function () {
+  var REPO = 'https://api.github.com/repos/th4929737-debug/split-data/';
+  var more = Array.prototype.find.call(document.querySelectorAll('details'), function (d) {
+    var s = d.querySelector('summary');
+    return s && s.textContent.trim() === 'More';
+  });
+  var save = Array.prototype.find.call(document.querySelectorAll('button'), function (b) {
+    return b.textContent.trim() === 'Save entry';
+  });
+  if (!more || !save) return;
+
+  var box = document.createElement('div');
+  box.id = 'lg';
+  more.appendChild(box);
+
+  var appFetch = window.fetch, auth = '', logged = false, queue = Promise.resolve();
+
+  function userName() {
+    var m = document.body.innerText.match(/User:\s*(.+?)\.\s*Last sync/);
+    return m ? m[1] : '';
+  }
+  function api(path, token, opts) {
+    opts = opts || {};
+    opts.cache = 'no-store';
+    opts.headers = { Authorization: token, Accept: 'application/vnd.github+json' };
+    return realFetch(REPO + path, opts);
+  }
+  function readLog(token) {
+    return api('contents/logins.json', token).then(function (r) {
+      if (r.status === 404) return { list: [] };
+      if (!r.ok) throw new Error(r.status);
+      return r.json().then(function (j) {
+        return { sha: j.sha, list: JSON.parse(decodeURIComponent(escape(atob(j.content.replace(/\s/g, ''))))) };
+      });
+    });
+  }
+  function write(entry, token, tries) {
+    return readLog(token).then(function (log) {
+      var list = log.list.concat([entry]).slice(-500);
+      return api('contents/logins.json', token, {
+        method: 'PUT',
+        body: JSON.stringify({
+          message: 'Log ' + entry.a + ' ' + entry.u,
+          sha: log.sha,
+          content: btoa(unescape(encodeURIComponent(JSON.stringify(list))))
+        })
+      }).then(function (r) {
+        if (!r.ok && tries > 0) return write(entry, token, tries - 1);
+      });
+    });
+  }
+  function record(action, user, token) {
+    var entry = { t: new Date().toISOString(), u: user, a: action };
+    queue = queue.then(function () { return write(entry, token, 3); }).catch(function () {});
+  }
+
+  // notice the first successful load after connecting or opening
+  var realFetch = appFetch.bind(window);
+  window.fetch = function (url, opts) {
+    var result = appFetch.apply(this, arguments);
+    if (String(url).indexOf('/split-data/contents/data.json') > -1 && opts && opts.headers) {
+      var token = new Headers(opts.headers).get('authorization');
+      if (token) result.then(function (r) {
+        if (!r.ok) return;
+        auth = token;
+        if (logged) return;
+        logged = true;
+        setTimeout(function () {
+          if (userName()) record('login', userName(), token); else logged = false;
+        }, 1500);
+      }, function () {});
+    }
+    return result;
+  };
+
+  window.addEventListener('click', function (e) {
+    var b = e.target.closest && e.target.closest('button');
+    if (!b || b.textContent.trim() !== 'Disconnect' || !auth) return;
+    var user = userName(), token = auth, n = 0;
+    var timer = setInterval(function () {
+      if (save.offsetParent === null) { // form is hidden: really disconnected
+        clearInterval(timer);
+        record('disconnect', user, token);
+        logged = false;
+        auth = '';
+        box.textContent = '';
+      } else if (++n > 60) clearInterval(timer);
+    }, 500);
+  }, true);
+
+  function when(iso) {
+    var d = new Date(iso);
+    function two(x) { return ('0' + x).slice(-2); }
+    var mon = 'jan feb mar apr may jun jul aug sep oct nov dec'.split(' ')[d.getMonth()];
+    return two(d.getDate()) + mon + '-' + two(d.getHours()) + ':' + two(d.getMinutes());
+  }
+  function row(tag, cells) {
+    var tr = document.createElement('tr');
+    cells.forEach(function (c) {
+      var td = document.createElement(tag);
+      td.textContent = c;
+      tr.appendChild(td);
+    });
+    return tr;
+  }
+  function show() {
+    if (!auth) { box.textContent = 'Connect to see the log'; return; }
+    box.textContent = 'Loading log\u2026';
+    var token = auth;
+    var changes = api('commits?path=data.json&per_page=100', token).then(function (r) {
+      if (!r.ok) throw new Error(r.status);
+      return r.json();
+    });
+    queue.then(function () { return Promise.all([changes, readLog(token)]); }).then(function (res) {
+      var rows = res[1].list.map(function (x) { return { t: x.t, u: x.u, a: x.a, d: '' }; });
+      var words = { Added: 'add', Edited: 'edit', Deleted: 'delete' };
+      res[0].forEach(function (c) {
+        var m = c.commit.message.match(/^(Added|Edited|Deleted) (.*) by (.+)$/m);
+        if (m) rows.push({ t: c.commit.committer.date, u: m[3], a: words[m[1]], d: m[2] });
+      });
+      rows.sort(function (a, b) { return new Date(b.t) - new Date(a.t); });
+      var table = document.createElement('table');
+      table.appendChild(row('th', ['#', 'Time', 'User', 'Action', 'Detail']));
+      rows.slice(0, 100).forEach(function (x, i) {
+        table.appendChild(row('td', [i + 1, when(x.t), x.u, x.a, x.d]));
+      });
+      box.textContent = '';
+      box.appendChild(table);
+    }).catch(function () { box.textContent = 'Could not load the log'; });
+  }
+  more.addEventListener('toggle', function () { if (more.open) show(); });
+})();
+</script>
+<!-- update41-end -->
 </body></html>
