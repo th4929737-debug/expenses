@@ -2,27 +2,35 @@
 <html lang="en"><head>
 <meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1">
 <meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'unsafe-inline'; style-src 'unsafe-inline'; connect-src https://api.github.com">
-<title>Expenses</title>
+<title>Our Expenses</title>
 <style>
 :root{color-scheme:light dark}
 body{max-width:640px;margin:auto;padding:12px;font:16px system-ui,sans-serif}
 label{display:block;margin:8px 0}
 input,select{box-sizing:border-box;width:100%;padding:9px;font:inherit}
 button{padding:8px 12px;margin:2px;font:inherit}
-.wrap{overflow-x:auto}table{width:100%;border-collapse:collapse;white-space:nowrap}
-th,td{padding:6px;border-bottom:1px solid #8886;text-align:left}
-.wrap th:nth-child(4),.wrap td:nth-child(4){display:none}
-#recent td::before{content:none}#recent th,#recent td{padding:3px}#recent td:first-child{white-space:nowrap}#recent button{padding:5px 6px;margin:1px}
+table{width:100%;border-collapse:collapse}
+[hidden]{display:none!important}
 body:not(.on)>:not(h1):not(#conn):not(#sync){display:none!important}
 body.on h1{display:inline-block;vertical-align:middle;font-size:18px;margin:0 6px 0 0}
 body.on #conn{display:inline-block;vertical-align:middle}
 body.on #status{font-size:13px!important}
 body.on #sync{font-size:12px;margin:6px 0}
-body #recent{display:table;border-collapse:collapse}
-body #recent th,body #recent td{border:1px solid #008000;padding:6px 5px;text-align:left}
-body #recent th{background:#00800022}
-body #recent th:nth-child(3),body #recent td:nth-child(3){text-align:right}
-body #recent td:last-child{white-space:nowrap}
+#recent{font-size:14px;color:#008000}
+#recent caption{text-align:left;font-weight:bold;font-size:13px}
+#recent th,#recent td{border:1px solid #008000;padding:5px 6px;text-align:left;line-height:1.3;width:1%;white-space:nowrap}
+#recent th{background:#00800022;font-size:13px}
+#recent th:nth-child(2),#recent td:nth-child(2){width:auto;white-space:normal;overflow-wrap:anywhere}
+#recent th:nth-child(3),#recent td:nth-child(3){text-align:right;font-weight:bold}
+#recent td{color:light-dark(#1f1f1f,#eee)}
+#recent td:first-child{font-size:12px;white-space:pre;color:light-dark(#555,#bbb)}
+#recent button{padding:4px 7px;margin:0 1px;font-size:13px}
+details{margin-top:16px}
+#lg{margin-top:10px;overflow-x:auto;font-size:10px}
+#lg th,#lg td{border:1px solid #8886;padding:2px 3px;text-align:left;white-space:nowrap;width:1%}
+#lg th:last-child,#lg td:last-child{width:auto;max-width:30vw;overflow:hidden;text-overflow:ellipsis}
+#saveBtn{background:#ffd600;color:#000;border:2px solid #b59500;border-radius:6px;font-weight:bold}
+#toast{position:fixed;inset:auto;left:50%;bottom:40px;transform:translateX(-50%);margin:0;border:0;border-radius:12px;padding:20px 30px;color:#000;font-size:48px;font-weight:bold;width:max-content;max-width:90%}
 #editBox{box-sizing:border-box;width:calc(100% - 24px);max-width:420px;border:4px solid #8b4513;border-radius:12px;padding:12px}
 #editBox::backdrop{background:#0009}
 #editBox h2{margin:0;font-size:18px;color:#8b4513}
@@ -35,33 +43,34 @@ body #recent td:last-child{white-space:nowrap}
 #editBox #saved{order:3;margin:8px 0 0}
 #editBox.saving form{pointer-events:none}
 #editBox.saving label,#editBox.saving #cancel{opacity:.6}
-#editBox #saveBtn{background:#8b4513;color:#fff;border:1px solid #8b4513;border-radius:4px}
 </style></head><body>
-<h1>Expenses</h1>
+<h1>Our Expenses</h1>
 <div id="conn"><p id="status" style="color:green;font-weight:bold;font-size:28px;display:inline;vertical-align:middle;margin-right:0"></p>
 <label>GitHub token<input id="token" type="password" autocomplete="off"></label>
 <button id="connect">Connect</button><button id="disconnect" style="font-size:14px;padding:6px 2px;vertical-align:middle">Disconnect</button><button id="refresh">Refresh</button>
 </div>
 <div id="home"><form id="f">
-<label>Date<span style="display:block;position:relative"><input id="dateText" readonly tabindex="-1"><input id="date" type="date" required style="position:absolute;left:0;top:0;height:100%;opacity:0"></span></label>
+<label id="dateLabel" hidden>Date<span style="display:block;position:relative"><input id="dateText" readonly tabindex="-1"><input id="date" type="date" required style="position:absolute;left:0;top:0;height:100%;opacity:0"></span></label>
 <label>Expense detail<input id="name" required></label>
 <label style="display:none">Paid by<select id="paidBy"><option>Shiva</option><option>Babu</option></select></label>
-<div class="row" style="display:flex;align-items:flex-end;gap:4px"><label style="width:50%">Amount<input id="amount" type="number" inputmode="numeric" min="0.01" step="0.01" required></label><div class="btns"><button id="saveBtn" style="margin-bottom:8px">Save entry</button><button type="button" id="cancel" style="margin-bottom:8px" hidden>Cancel</button></div></div>
+<div class="row" style="display:flex;align-items:flex-end;gap:4px"><label style="width:50%">Amnt<input id="amount" type="number" inputmode="numeric" min="0.01" step="0.01" required></label><div class="btns"><button id="saveBtn" style="margin-bottom:8px">Save entry</button><button type="button" id="cancel" style="margin-bottom:8px" hidden>Cancel</button></div></div>
 <div id="shares" hidden><label style="display:none">Split?<select id="split"><option value="yes">Yes</option><option value="no">No</option></select></label>
 <label>Siva<input id="shiva" type="number" min="0" step="0.01" required></label>
 <label>Babu<input id="babu" type="number" min="0" step="0.01" required></label></div>
 <p id="saved" style="color:green;font-weight:bold"></p>
 </form></div>
 <dialog id="editBox"><h2>Edit entry</h2></dialog>
-<label style="display:none">Search expense<input id="search" type="search"></label>
 <p hidden><strong id="owes"></strong></p>
 <p id="totals"></p>
-<div class="wrap" hidden><table><thead><tr><th>Date</th><th>Expense detail</th><th>Amount</th><th>Paid by</th><th>Shiva</th><th>Babu</th><th></th></tr></thead><tbody id="rows"></tbody></table></div>
-<div style="overflow-x:auto"><table id="recent" style="color:green;font-weight:bold;white-space:normal;font-size:13px"><caption style="text-align:left">All entries</caption><thead style="display:table-header-group"><tr style="display:table-row;border:0"><th>Last added</th><th>Expense detail</th><th>Amount</th><th></th></tr></thead><tbody id="recentRows" style="display:table-row-group"></tbody></table></div>
+<label>Search expense<input id="search" type="search"></label>
+<p id="found" style="margin:4px 0"></p>
+<div style="overflow-x:auto"><table id="recent"><caption>All entries</caption><thead><tr><th>Last added</th><th>Expense detail</th><th>Amnt</th><th></th></tr></thead><tbody id="recentRows"></tbody></table></div>
 <details><summary>More</summary>
 <button id="csv">Download CSV</button>
 <label>Restore from CSV<input id="file" type="file" accept=".csv,text/csv"></label>
+<div id="lg"></div>
 </details>
+<div id="toast" popover="manual" role="status"></div>
 <script>
 const $ = id => document.getElementById(id);
 const KEY = "split-entries", TKEY = "split-token";
@@ -100,7 +109,7 @@ async function change(fn, msg = "Updated records") {
     let bin = "";
     new TextEncoder().encode(JSON.stringify(next)).forEach(b => bin += String.fromCharCode(b));
     const r = await gh("/contents/data.json", { method: "PUT", body: JSON.stringify({ message: msg + " by " + (who || "unknown"), content: btoa(bin), sha }) });
-    if (r.ok) { data = next; cache(); return; }
+    if (r.ok) { data = next; cache(); toast(msg.split(" ")[0]); return; }
     if (r.status !== 409 && r.status !== 422) throw new Error("GitHub error " + r.status);
   }
   throw new Error("Could not save. Try again.");
@@ -198,7 +207,7 @@ function startEdit(d) {
   ["amount", "shiva", "babu"].forEach(k => $(k).value = num(d[k]));
   $("shiva").readOnly = $("babu").readOnly = false;
   last = d.split === "no" ? (d.babu === 0 ? "babu" : "shiva") : null;
-  $("shares").hidden = false; showDate();
+  $("shares").hidden = false; $("dateLabel").hidden = false; showDate();
   $("saveBtn").textContent = "Save"; $("cancel").hidden = false; openEdit();
 }
 function openEdit() {
@@ -213,12 +222,12 @@ function closeEdit() {
   $("home").append($("f")); $("home").style.minHeight = "";
   if (box.open) box.close();
 }
+const today = () => { const n = new Date(); return new Date(n - n.getTimezoneOffset() * 60000).toISOString().slice(0, 10); };
 function reset() {
   closeEdit();
-  $("shares").hidden = true;
+  $("shares").hidden = true; $("dateLabel").hidden = true;
   editing = last = null; $("f").reset();
-  const n = new Date();
-  $("date").value = new Date(n - n.getTimezoneOffset() * 60000).toISOString().slice(0, 10);
+  $("date").value = today();
   $("saveBtn").textContent = "Save entry"; $("cancel").hidden = true; calc(); showDate();
 }
 $("cancel").onclick = reset;
@@ -233,60 +242,38 @@ function render() {
   $("status").textContent = token && !problem ? "Connected to git" : "";
   $("token").parentElement.style.display = $("connect").style.display = $("refresh").style.display = token ? "none" : "";
   $("token").disabled = $("connect").disabled = !!token; $("disconnect").disabled = !token; $("refresh").disabled = true;
-  const m = "", s = $("search").value.toLowerCase();
-  const inMonth = data.filter(d => !m || d.date.startsWith(m));
-  const list = inMonth.filter(d => d.name.toLowerCase().includes(s)).sort((a, b) => b.date.localeCompare(a.date));
-  $("rows").textContent = "";
+  const s = $("search").value.trim().toLowerCase();
   let A = 0, S = 0, B = 0;
+  data.forEach(d => { if (d.split !== "settle") { A += d.amount; S += d.shiva; B += d.babu; } });
+  const list = data.filter(d => d.split !== "settle" && d.name.toLowerCase().includes(s)).reverse();
+  $("found").textContent = s ? list.length + " found, Rs." + num(list.reduce((n, d) => n + d.amount, 0)) : "";
+  $("recentRows").textContent = "";
   list.forEach(d => {
-    if (d.split !== "settle") { A += d.amount; S += d.shiva; B += d.babu; }
-    const tr = $("rows").insertRow();
-    [fmt(d.date), d.name, show(d.amount), d.paidBy, show(d.shiva), show(d.babu)].forEach(v => tr.insertCell().textContent = v);
-    tr.insertCell().append(button("Edit", () => {
-      if (d.split === "settle") return alert("To change a settlement, delete it and settle again."); editing = d.id;
-      ["date", "name", "paidBy", "split"].forEach(k => $(k).value = d[k]);
-      ["amount", "shiva", "babu"].forEach(k => $(k).value = num(d[k]));
-      $("shiva").readOnly = $("babu").readOnly = d.split === "yes";
-      last = d.split === "no" ? "shiva" : null; showDate();
-      $("saveBtn").textContent = "Save"; $("cancel").hidden = false; $("f").scrollIntoView();
-    }), button("Delete", () => {
+    const tr = $("recentRows").insertRow();
+    [[addedAt(d.id), member(d.addedBy)].filter(Boolean).join(" "), d.name, num(d.amount)].forEach(v => tr.insertCell().textContent = v);
+    const del = button("Delt", () => {
       if (!confirm("Delete " + d.name + "?")) return;
       run(async () => {
-        await change(l => {
-          return l.filter(x => x.id !== d.id);
-        }, "Deleted " + d.name + " " + show(d.amount));
+        await change(l => l.filter(x => x.id !== d.id), "Deleted " + d.name + " " + show(d.amount));
         if (editing === d.id) reset();
       });
-    }));
-  });
-$("recentRows").textContent = "";
-data.filter(d => d.split !== "settle").reverse().forEach(d => {
-  const tr = $("recentRows").insertRow(); tr.style.cssText = "display:table-row;border:0";
-  [[addedAt(d.id), member(d.addedBy)].filter(Boolean).join(" "), d.name, num(d.amount)].forEach((v, i) => { const c = tr.insertCell(); c.textContent = v; c.style.display = "table-cell"; if (i === 1) c.style.overflowWrap = "anywhere"; if (i === 0) c.style.whiteSpace = "pre"; });
-  const del = button("Delete", () => {
-    if (!confirm("Delete " + d.name + "?")) return;
-    run(async () => {
-      await change(l => l.filter(x => x.id !== d.id), "Deleted " + d.name + " " + show(d.amount));
-      if (editing === d.id) reset();
     });
+    const edit = button("Edit", () => startEdit(d));
+    edit.disabled = del.disabled = !token;
+    tr.insertCell().append(edit, del);
   });
-  del.disabled = !token; del.style.fontSize = "13px";
-  const cell = tr.insertCell(); cell.style.display = "table-cell"; const edit = button("Edit", () => startEdit(d));
-  edit.disabled = !token; edit.style.fontSize = "13px";
-  cell.append(edit, del);
-});
-[...$("f").elements, $("file"), ...document.querySelectorAll("#rows button")].forEach(el => el.disabled = !token);
+  [...$("f").elements, $("file")].forEach(el => el.disabled = !token);
   $("totals").innerHTML = '<strong style="display:block;font-size:20px;color:#0b3d91;color:light-dark(#0b3d91,#8ab4ff)">Total expense: Rs.' + num(A) + "</strong>Siva: " + num(S) + " &emsp; Babu: " + num(B);
   // Positive means Babu owes Shiva
-  const net = inMonth.reduce((n, d) => n + (d.paidBy === "Shiva" ? d.babu : d.paidBy === "Babu" ? -d.shiva : 0), 0);
-  const unknown = inMonth.filter(d => !d.paidBy).length;
+  const net = data.reduce((n, d) => n + (d.paidBy === "Shiva" ? d.babu : d.paidBy === "Babu" ? -d.shiva : 0), 0);
+  const unknown = data.filter(d => !d.paidBy).length;
   $("owes").textContent = (net > 0 ? "Babu owes Shiva " + show(net) : net < 0 ? "Shiva owes Babu " + show(-net) : "Nothing owed") + (unknown ? " (" + unknown + " without Paid by not counted)" : "");
 }
 $("search").oninput = render;
 
 $("f").onsubmit = e => {
   e.preventDefault(); if (!editing) $("split").value = "yes"; calc(last);
-  const d = { id: editing || uid(), date: $("date").value, name: $("name").value.trim(), amount: paise($("amount").value), split: $("split").value, shiva: paise($("shiva").value), babu: paise($("babu").value), paidBy: "Shiva", addedBy: who };
+  const d = { id: editing || uid(), date: editing ? $("date").value : today(), name: $("name").value.trim(), amount: paise($("amount").value), split: $("split").value, shiva: paise($("shiva").value), babu: paise($("babu").value), paidBy: "Shiva", addedBy: who };
   if (!d.name || d.shiva < 0 || d.babu < 0 || d.shiva + d.babu !== d.amount) return alert("Enter the expense detail. Siva + Babu must equal the amount.");
   const isEdit = !!editing;
   if (isEdit && !confirm("Save changes to " + d.name + "?")) return;
@@ -298,6 +285,7 @@ $("f").onsubmit = e => {
       $("saveBtn").textContent = "Saving…";
       $("saved").textContent = "Saving, please wait… " + info;
     }
+    if (!isEdit) $("saveBtn").textContent = "Saving…";
     try {
       await change(l => {
         if (!isEdit) return l.concat(d);
@@ -313,7 +301,8 @@ $("f").onsubmit = e => {
       reset();
       showSaved();
     } catch (e) {
-      if (isEdit) { $("saveBtn").textContent = "Save"; $("saved").textContent = ""; }
+      $("saveBtn").textContent = isEdit ? "Save" : "Save entry";
+      if (isEdit) $("saved").textContent = "";
       throw e;
     } finally { box.classList.remove("saving"); }
   });
@@ -358,19 +347,15 @@ $("connect").onclick = () => {
         data = list; cache();
       }
       localStorage.setItem(TKEY, t); localStorage.setItem("split-who", who); $("token").value = "";
+      record("login");
     } catch (e) { token = old; who = oldWho; throw e; }
   });
 };
-$("disconnect").onclick = () => { if (!confirm("Disconnect this phone? You will need the token to connect again.")) return; token = ""; data = []; try { localStorage.removeItem(TKEY); localStorage.removeItem(KEY); } catch (e) {} reset(); render(); };
+$("disconnect").onclick = () => { if (!confirm("Disconnect this phone? You will need the token to connect again.")) return; record("disconnect"); token = ""; data = []; $("search").value = ""; $("lg").textContent = ""; $("lg").parentElement.open = false; try { localStorage.removeItem(TKEY); localStorage.removeItem(KEY); } catch (e) {} reset(); render(); };
 const refresh = () => token && run(async () => { data = (await pull()).list; cache(); });
 $("refresh").onclick = refresh;
 
 // sync-settle
-document.head.insertAdjacentHTML("beforeend", `<style>@media(max-width:600px){
-thead{display:none}table,tbody,tr,td{display:block}.wrap td{border:0;padding:2px 8px;white-space:normal}
-.wrap tr{border:1px solid #8886;border-radius:8px;margin:8px 0;padding:6px}
-.wrap td:nth-child(1)::before{content:"Date: "}.wrap td:nth-child(2)::before{content:"Expense detail: "}.wrap td:nth-child(3)::before{content:"Amount: "}
-td:nth-child(4)::before{content:"Paid by: "}td:nth-child(5)::before{content:"Shiva: "}td:nth-child(6)::before{content:"Babu: "}}</style>`);
 $("status").closest("div").insertAdjacentHTML("afterend", '<p id="sync"></p>');
 $("owes").insertAdjacentHTML("afterend", '<button type="button" id="settle">Settle up</button>');
 let synced = "", problem = "";
@@ -415,390 +400,69 @@ $("settle").onclick = () => {
 };
 $("search").oninput = render;
 document.addEventListener("visibilitychange", () => { if (!document.hidden && !editing) refresh(); });
-cache(); reset(); render(); refresh();
-</script>
+// Popup after add, edit, delete
+let toastTimer;
+function toast(word) {
+  const colour = { Added: "#ffeb3b", Edited: "#ff9800", Deleted: "#ff9ec4" }[word], box = $("toast");
+  if (!colour || !box.showPopover) return;
+  clearTimeout(toastTimer);
+  box.textContent = word + " ✓"; box.style.background = colour;
+  box.hidePopover(); box.showPopover();
+  toastTimer = setTimeout(() => box.hidePopover(), 2000);
+}
 
-<!-- update36-start -->
-<style>
-table.xp { width:100%; border-collapse:collapse; }
-table.xp th, table.xp td { padding:5px 6px !important; vertical-align:middle; line-height:1.3; text-align:left; }
-table.xp td { color:#1f1f1f; font-weight:normal; font-size:14px; }
-table.xp tr:nth-child(even) td { background:#f4f9f2; }
-/* date, amount and buttons take only what they need; detail gets the rest */
-table.xp th:not(:nth-child(2)), table.xp td:not(:nth-child(2)) { width:1%; white-space:nowrap; }
-table.xp td:nth-child(1) { font-size:12px; color:#555; }
-table.xp td:nth-child(2) { overflow-wrap:anywhere; }
-table.xp th:nth-child(3), table.xp td:nth-child(3) { text-align:right; font-weight:bold; }
-table.xp td:nth-child(4) button { padding:4px 7px; margin:0 1px; font-size:13px; }
-</style>
-<script>
-(function () {
-  function tidy() {
-    document.querySelectorAll('table').forEach(function (t) {
-      if (t.textContent.indexOf('Last added') < 0) return;
-      t.classList.add('xp');
-      t.querySelectorAll('th').forEach(function (h) {
-        if (h.textContent.trim() === 'Amount') h.textContent = 'Amnt';
-      });
-      // keep the date cell's own line breaks, but stop extra wrapping
-      t.querySelectorAll('td:first-child').forEach(function (c) {
-        if (getComputedStyle(c).whiteSpace.indexOf('pre') === 0) c.style.whiteSpace = 'pre';
-      });
-    });
-  }
-  new MutationObserver(tidy).observe(document.body, { childList: true, subtree: true });
-  tidy();
-})();
-</script>
-<!-- update36-end -->
-
-<!-- update37-start -->
-<script>
-(function () {
-  var save = Array.prototype.find.call(document.querySelectorAll('button, input[type=submit]'), function (b) {
-    return (b.textContent || b.value).trim() === 'Save entry';
-  });
-  if (!save) return;
-
-  // search outwards from Save entry, so the edit popup is left alone
-  var label, box = save;
-  while (!label && (box = box.parentElement)) {
-    label = Array.prototype.find.call(box.querySelectorAll('label'), function (l) {
-      return /^Date\b/.test(l.textContent.trim()) && !l.closest('dialog');
-    });
-  }
-  if (!label) return;
-
-  var parts = [label];
-  if (!label.querySelector('input')) parts.push(label.control || label.nextElementSibling);
-  parts = parts.filter(Boolean);
-  parts.forEach(function (el) { el.style.setProperty('display', 'none', 'important'); });
-
-  // always save with today's date, even if the page was left open overnight
-  function setToday() {
-    var d = new Date();
-    var today = d.getFullYear() + '-' + ('0' + (d.getMonth() + 1)).slice(-2) + '-' + ('0' + d.getDate()).slice(-2);
-    parts.forEach(function (el) {
-      var input = el.matches('input[type=date]') ? el : el.querySelector('input[type=date]');
-      if (!input) return;
-      input.value = today;
-      input.dispatchEvent(new Event('input', { bubbles: true }));
-      input.dispatchEvent(new Event('change', { bubbles: true }));
-    });
-  }
-  setToday();
-  window.addEventListener('click', function (e) { if (save.contains(e.target)) setToday(); }, true);
-  window.addEventListener('submit', setToday, true);
-})();
-</script>
-<!-- update37-end -->
-
-<!-- update38-start -->
-<script>
-document.querySelectorAll('button, input[type=submit]').forEach(function (b) {
-  if ((b.textContent || b.value).trim() !== 'Save entry') return;
-  var s = { background: '#ffd600', color: '#000', border: '2px solid #b59500', 'border-radius': '6px', 'font-weight': 'bold' };
-  for (var k in s) b.style.setProperty(k, s[k], 'important');
-});
-</script>
-<!-- update38-end -->
-
-<!-- update39-start -->
-<script>
-(function () {
-  document.title = 'Our Expenses';
-  // only text that is exactly "Expenses", so entries and totals are left alone
-  var walk = document.createTreeWalker(document.body, NodeFilter.SHOW_TEXT), n;
-  while ((n = walk.nextNode())) {
-    if (n.nodeValue.trim() === 'Expenses' && !n.parentElement.closest('table, script, style')) {
-      n.nodeValue = 'Our Expenses';
+// Login log: login and disconnect are kept in logins.json, the rest comes from the data history
+let logQueue = Promise.resolve();
+const logGh = (path, key, opt = {}) => fetch(API + path, { ...opt, cache: "no-store", headers: { Authorization: "Bearer " + key, Accept: "application/vnd.github+json" } });
+async function readLog(key) {
+  const r = await logGh("/contents/logins.json", key);
+  if (r.status === 404) return { list: [] };
+  if (!r.ok) throw new Error(r.status);
+  const j = await r.json();
+  return { sha: j.sha, list: JSON.parse(new TextDecoder().decode(Uint8Array.from(atob(j.content.replace(/\s/g, "")), c => c.charCodeAt(0)))) };
+}
+function record(action) {
+  const key = token, entry = { t: new Date().toISOString(), u: member(who), a: action };
+  if (!key || !entry.u) return;
+  logQueue = logQueue.then(async () => {
+    for (let i = 0; i < 4; i++) {
+      const { list, sha } = await readLog(key);
+      let bin = "";
+      new TextEncoder().encode(JSON.stringify(list.concat(entry).slice(-500))).forEach(b => bin += String.fromCharCode(b));
+      const r = await logGh("/contents/logins.json", key, { method: "PUT", body: JSON.stringify({ message: "Log " + action + " " + entry.u, content: btoa(bin), sha }) });
+      if (r.ok) return;
     }
-  }
-})();
+  }).catch(() => {});
+}
+function logTime(iso) {
+  const d = new Date(iso), two = n => String(n).padStart(2, "0");
+  return two(d.getDate()) + "jan feb mar apr may jun jul aug sep oct nov dec".split(" ")[d.getMonth()] + "-" + two(d.getHours()) + ":" + two(d.getMinutes());
+}
+async function showLog() {
+  const box = $("lg"), key = token;
+  box.textContent = "Loading log…";
+  try {
+    await logQueue;
+    const [r, log] = await Promise.all([logGh("/commits?path=data.json&per_page=100", key), readLog(key)]);
+    if (!r.ok) throw new Error(r.status);
+    let rows = log.list.map(x => ({ ...x, d: "" }));
+    (await r.json()).forEach(c => {
+      const m = c.commit.message.match(/^(Added|Edited|Deleted) (.*) by (.+)$/m);
+      if (m) rows.push({ t: c.commit.committer.date, u: m[3], a: { Added: "add", Edited: "edit", Deleted: "delete" }[m[1]], d: m[2] });
+    });
+    rows.forEach(x => { if (x.u === "Shiva") x.u = "Siva"; });
+    rows = rows.filter(x => new Date(x.t) >= new Date(2026, 11, 29)).sort((a, b) => new Date(b.t) - new Date(a.t));
+    // one login when the same user repeats within 2 minutes
+    rows = rows.filter((x, i) => { const p = rows[i + 1]; return !(x.a === "login" && p && p.a === "login" && p.u === x.u && new Date(x.t) - new Date(p.t) < 120000); });
+    if (token !== key) return;
+    const table = document.createElement("table");
+    const add = (tag, cells) => { const tr = table.insertRow(); cells.forEach(v => { const c = document.createElement(tag); c.textContent = v; tr.append(c); }); };
+    add("th", ["#", "Time", "User", "Action", "Actionrow#"]);
+    rows.slice(0, 100).forEach((x, i) => add("td", [i + 1, logTime(x.t), x.u, x.a, x.d]));
+    box.textContent = ""; box.append(table);
+  } catch (e) { box.textContent = token ? "Could not load the log" : ""; }
+}
+$("lg").parentElement.ontoggle = e => { if (e.target.open && token) showLog(); };
+cache(); reset(); render(); record("login"); refresh();
 </script>
-<!-- update39-end -->
-
-<!-- update40-start -->
-<style>
-details { margin-top:16px; }
-</style>
-<script>
-(function () {
-  var save = Array.prototype.find.call(document.querySelectorAll('button, input[type=submit]'), function (b) {
-    return (b.textContent || b.value).trim() === 'Save entry';
-  });
-
-  // Delete -> Delt, Amount label -> Amnt
-  function relabel() {
-    document.querySelectorAll('button').forEach(function (b) {
-      if (b.textContent.trim() === 'Delete') b.textContent = 'Delt';
-    });
-    document.querySelectorAll('label').forEach(function (l) {
-      l.childNodes.forEach(function (n) {
-        if (n.nodeType === 3 && n.nodeValue.trim() === 'Amount') n.nodeValue = n.nodeValue.replace('Amount', 'Amnt');
-      });
-    });
-  }
-  new MutationObserver(relabel).observe(document.body, { childList: true, subtree: true });
-  relabel();
-
-  // Big popup, one colour per action
-  var colours = { Added: '#ffeb3b', Edited: '#ff9800', Deleted: '#ff9ec4' };
-  var box = document.createElement('div');
-  box.setAttribute('role', 'status');
-  box.setAttribute('popover', 'manual');
-  box.style.cssText = 'position:fixed;inset:auto;left:50%;bottom:40px;transform:translateX(-50%);' +
-    'margin:0;border:0;border-radius:12px;padding:20px 30px;color:#000;font-size:48px;' +
-    'font-weight:bold;width:max-content;max-width:90%;z-index:9999;display:none';
-  document.body.appendChild(box);
-  var toastTimer;
-  function toast(word) {
-    clearTimeout(toastTimer);
-    box.textContent = word + ' \u2713';
-    box.style.background = colours[word];
-    box.style.display = 'block';
-    if (box.showPopover) { try { box.hidePopover(); box.showPopover(); } catch (e) {} }
-    toastTimer = setTimeout(function () {
-      if (box.hidePopover) { try { box.hidePopover(); } catch (e) {} }
-      box.style.display = 'none';
-    }, 2000);
-  }
-
-  // Lock Save entry while a save is running
-  var pending = 0, locked = false, oldLabel, unlockTimer;
-  function unlockSoon() {
-    clearTimeout(unlockTimer);
-    unlockTimer = setTimeout(function () {
-      if (!locked || pending) return;
-      locked = false;
-      save.disabled = false;
-      save.textContent = oldLabel;
-    }, 600);
-  }
-  window.addEventListener('click', function (e) {
-    if (!save || !save.contains(e.target)) return;
-    if (locked) { e.preventDefault(); e.stopImmediatePropagation(); return; }
-    setTimeout(function () {
-      if (!pending || locked) return; // nothing was sent, e.g. a blank field
-      locked = true;
-      oldLabel = save.textContent;
-      save.textContent = 'Saving\u2026';
-      save.disabled = true;
-    }, 0);
-  }, true);
-
-  function reload() {
-    var b = Array.prototype.find.call(document.querySelectorAll('button'), function (x) {
-      return x.textContent.trim() === 'Refresh';
-    });
-    if (b) b.click();
-  }
-
-  var realFetch = window.fetch;
-  window.fetch = function (url, opts) {
-    if (String(url).indexOf('/split-data/contents/') < 0) return realFetch.apply(this, arguments);
-    var method = ((opts && opts.method) || 'GET').toUpperCase(), word = '';
-    if (method === 'GET') opts = Object.assign({}, opts, { cache: 'no-store' }); // never show old data
-    if (method === 'PUT') {
-      try { word = JSON.parse(opts.body).message.split(' ')[0]; } catch (e) {}
-    }
-    var result = realFetch.call(this, url, opts);
-    pending++;
-    function done() { pending--; unlockSoon(); }
-    result.then(function (r) {
-      done();
-      if (r.ok && colours[word]) { toast(word); setTimeout(reload, 1000); }
-    }, done);
-    return result;
-  };
-})();
-</script>
-<!-- update40-end -->
-
-<!-- update41-start -->
-<style>
-#lg { margin-top:10px; overflow-x:auto; font-size:10px; }
-#lg table { width:100%; border-collapse:collapse; color:#444; font-weight:normal; }
-#lg th, #lg td { border:1px solid #bbb; padding:2px 3px !important; white-space:nowrap; text-align:left; font-size:10px; }
-#lg td:last-child { max-width:30vw; overflow:hidden; text-overflow:ellipsis; }
-</style>
-<script>
-(function () {
-  var REPO = 'https://api.github.com/repos/th4929737-debug/split-data/';
-  var more = Array.prototype.find.call(document.querySelectorAll('details'), function (d) {
-    var s = d.querySelector('summary');
-    return s && s.textContent.trim() === 'More';
-  });
-  var save = Array.prototype.find.call(document.querySelectorAll('button'), function (b) {
-    return b.textContent.trim() === 'Save entry';
-  });
-  if (!more || !save) return;
-
-  var box = document.createElement('div');
-  box.id = 'lg';
-  more.appendChild(box);
-
-  var appFetch = window.fetch, auth = '', logged = false, queue = Promise.resolve();
-
-  function userName() {
-    var m = document.body.innerText.match(/User:\s*(.+?)\.\s*Last sync/);
-    return m ? m[1] : '';
-  }
-  function api(path, token, opts) {
-    opts = opts || {};
-    opts.cache = 'no-store';
-    opts.headers = { Authorization: token, Accept: 'application/vnd.github+json' };
-    return realFetch(REPO + path, opts);
-  }
-  function readLog(token) {
-    return api('contents/logins.json', token).then(function (r) {
-      if (r.status === 404) return { list: [] };
-      if (!r.ok) throw new Error(r.status);
-      return r.json().then(function (j) {
-        return { sha: j.sha, list: JSON.parse(decodeURIComponent(escape(atob(j.content.replace(/\s/g, ''))))) };
-      });
-    });
-  }
-  function write(entry, token, tries) {
-    return readLog(token).then(function (log) {
-      var list = log.list.concat([entry]).slice(-500);
-      return api('contents/logins.json', token, {
-        method: 'PUT',
-        body: JSON.stringify({
-          message: 'Log ' + entry.a + ' ' + entry.u,
-          sha: log.sha,
-          content: btoa(unescape(encodeURIComponent(JSON.stringify(list))))
-        })
-      }).then(function (r) {
-        if (!r.ok && tries > 0) return write(entry, token, tries - 1);
-      });
-    });
-  }
-  function record(action, user, token) {
-    var entry = { t: new Date().toISOString(), u: user, a: action };
-    queue = queue.then(function () { return write(entry, token, 3); }).catch(function () {});
-  }
-
-  // notice the first successful load after connecting or opening
-  var realFetch = appFetch.bind(window);
-  window.fetch = function (url, opts) {
-    var result = appFetch.apply(this, arguments);
-    if (String(url).indexOf('/split-data/contents/data.json') > -1 && opts && opts.headers) {
-      var token = new Headers(opts.headers).get('authorization');
-      if (token) result.then(function (r) {
-        if (!r.ok) return;
-        auth = token;
-        if (logged) return;
-        logged = true;
-        setTimeout(function () {
-          if (userName()) record('login', userName(), token); else logged = false;
-        }, 1500);
-      }, function () {});
-    }
-    return result;
-  };
-
-  window.addEventListener('click', function (e) {
-    var b = e.target.closest && e.target.closest('button');
-    if (!b || b.textContent.trim() !== 'Disconnect' || !auth) return;
-    var user = userName(), token = auth, n = 0;
-    var timer = setInterval(function () {
-      if (save.offsetParent === null) { // form is hidden: really disconnected
-        clearInterval(timer);
-        record('disconnect', user, token);
-        logged = false;
-        auth = '';
-        box.textContent = '';
-      } else if (++n > 60) clearInterval(timer);
-    }, 500);
-  }, true);
-
-  function when(iso) {
-    var d = new Date(iso);
-    function two(x) { return ('0' + x).slice(-2); }
-    var mon = 'jan feb mar apr may jun jul aug sep oct nov dec'.split(' ')[d.getMonth()];
-    return two(d.getDate()) + mon + '-' + two(d.getHours()) + ':' + two(d.getMinutes());
-  }
-  function row(tag, cells) {
-    var tr = document.createElement('tr');
-    cells.forEach(function (c) {
-      var td = document.createElement(tag);
-      td.textContent = c;
-      tr.appendChild(td);
-    });
-    return tr;
-  }
-  function show() {
-    if (!auth && save.offsetParent !== null) auth = findAuth();
-    if (!auth) { box.textContent = 'Connect to see the log'; return; }
-    box.textContent = 'Loading log\u2026';
-    var token = auth;
-    var changes = api('commits?path=data.json&per_page=100', token).then(function (r) {
-      if (!r.ok) throw new Error(r.status);
-      return r.json();
-    });
-    queue.then(function () { return Promise.all([changes, readLog(token)]); }).then(function (res) {
-      var rows = res[1].list.map(function (x) { return { t: x.t, u: x.u, a: x.a, d: '' }; });
-      var words = { Added: 'add', Edited: 'edit', Deleted: 'delete' };
-      res[0].forEach(function (c) {
-        var m = c.commit.message.match(/^(Added|Edited|Deleted) (.*) by (.+)$/m);
-        if (m) rows.push({ t: c.commit.committer.date, u: m[3], a: words[m[1]], d: m[2] });
-      });
-      rows.sort(function (a, b) { return new Date(b.t) - new Date(a.t); });
-      rows = rows.filter(function (x) { return new Date(x.t) >= new Date(2026, 11, 29); }); // update45-fix
-      rows.forEach(function (x) { if (/^shiva$/i.test(x.u)) x.u = 'Siva'; });
-      rows = rows.filter(function (x, i) {
-        var p = rows[i + 1];
-        return !(x.a === 'login' && p && p.a === 'login' && p.u === x.u && new Date(x.t) - new Date(p.t) < 120000);
-      });
-      var table = document.createElement('table');
-      table.appendChild(row('th', ['#', 'Time', 'User', 'Action', 'Actionrow#']));
-      rows.slice(0, 100).forEach(function (x, i) {
-        table.appendChild(row('td', [i + 1, when(x.t), x.u, x.a, x.d]));
-      });
-      box.textContent = '';
-      box.appendChild(table);
-    }).catch(function () { box.textContent = 'Could not load the log'; });
-  }
-  // update43-fix: read the token this phone saved when connecting
-  function findAuth() {
-    var stores = ['localStorage', 'sessionStorage'];
-    for (var s = 0; s < stores.length; s++) {
-      try {
-        var st = window[stores[s]];
-        for (var i = 0; i < st.length; i++) {
-          var m = String(st.getItem(st.key(i))).match(/(github_pat_[A-Za-z0-9_]+|gh[a-z]_[A-Za-z0-9]+)/);
-          if (m) return 'Bearer ' + m[1];
-        }
-      } catch (e) {}
-    }
-    return '';
-  }
-  setTimeout(function () {
-    var t = findAuth();
-    if (!t || save.offsetParent === null) return;
-    auth = t;
-    if (!logged && userName()) {
-      logged = true;
-      record('login', userName(), t);
-      if (more.open) show();
-    }
-  }, 2500);
-
-  more.addEventListener('toggle', function () { if (more.open) show(); });
-})();
-</script>
-<!-- update41-end -->
-
-<!-- update44-start -->
-<style>
-/* stop the page's table styles from stacking the log cells */
-#lg table { display:table !important; width:100% !important; min-width:0 !important; }
-#lg tbody { display:table-row-group !important; }
-#lg tr { display:table-row !important; }
-#lg th, #lg td { display:table-cell !important; width:1% !important; min-width:0 !important; float:none !important; text-align:left !important; white-space:nowrap !important; }
-#lg th:last-child, #lg td:last-child { width:auto !important; max-width:30vw !important; overflow:hidden; text-overflow:ellipsis; }
-#lg th::before, #lg td::before, #lg th::after, #lg td::after { content:none !important; }
-</style>
-<!-- update44-end -->
 </body></html>
